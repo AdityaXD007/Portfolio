@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
-import { PerformanceMonitor } from '@react-three/drei';
+import { PerformanceMonitor, Environment, Lightformer } from '@react-three/drei';
 import Laptop from './Laptop';
 import ScreenContent from './ScreenContent';
 import Mountains from './Mountains';
@@ -109,7 +109,7 @@ export const LaptopScene: React.FC<LaptopSceneProps> = ({
     // Fade screen glow pointLight as lid opens (0 intensity when closed)
     if (screenGlowRef.current) {
       const openRatio = Math.max(0, Math.min(1, currentLidAngle.current / LID_CONFIG.OPEN_RAD));
-      screenGlowRef.current.intensity = Math.pow(openRatio, 2) * 2.8;
+      screenGlowRef.current.intensity = Math.pow(openRatio, 2) * 20;
     }
 
     // 2. Calculate Base Camera Position and Target
@@ -234,27 +234,67 @@ export const LaptopScene: React.FC<LaptopSceneProps> = ({
       {/* Background Low-Poly Mountain Silhouette */}
       <Mountains />
 
-      {/* Simple lighting: Ambient + Key Directional */}
-      <ambientLight intensity={0.5} color="#e2e8f0" />
+      {/* Reflective environment using purely procedural Lightformers (no external HDR download) */}
+      <Environment resolution={256}>
+        {/* Large top softbox */}
+        <Lightformer
+          form="rect"
+          intensity={2}
+          position={[0, 8, 0]}
+          scale={[12, 12, 1]}
+          rotation-x={Math.PI / 2}
+        />
+        {/* Left side strip */}
+        <Lightformer
+          form="rect"
+          intensity={1.5}
+          position={[-8, 2, -1]}
+          scale={[2, 10, 1]}
+          rotation-y={Math.PI / 2}
+        />
+        {/* Right side strip */}
+        <Lightformer
+          form="rect"
+          intensity={1.5}
+          position={[8, 2, -1]}
+          scale={[2, 10, 1]}
+          rotation-y={-Math.PI / 2}
+        />
+      </Environment>
+
+      {/* 1. Ambient Light */}
+      <ambientLight intensity={0.8} color="#ffffff" />
+
+      {/* 2. Main Key Directional Light */}
       <directionalLight
         position={[4, 6, 5]}
-        intensity={1.2}
+        intensity={2.5}
         color="#ffffff"
         castShadow
       />
-      {/* Subtle rim backlight */}
+
+      {/* 3. Cool Rim / Back Light */}
       <directionalLight
-        position={[-4, 3, -4]}
-        intensity={0.4}
-        color="#818cf8"
+        position={[-5, 3, -4]}
+        intensity={1.5}
+        color="#7c8cff"
       />
 
-      {/* Soft screen glow: fades in as the lid opens */}
+      {/* 4. Soft Front Fill Point Light */}
+      <pointLight
+        position={[0, 2, 4]}
+        intensity={40}
+        distance={20}
+        decay={2}
+        color="#ffffff"
+      />
+
+      {/* 5. Soft Screen Glow: Fades in dynamically as the lid opens */}
       <pointLight
         ref={screenGlowRef}
         position={[0, 0.72, -0.6]}
-        color="#60a5fa"
-        distance={3.5}
+        color="#818cf8"
+        distance={4.5}
         decay={2}
         intensity={0}
       />

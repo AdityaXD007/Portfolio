@@ -43,9 +43,9 @@ export const ProceduralLaptop: React.FC<LaptopProps> = ({
   const chassisMaterial = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: '#1e2025',
-        metalness: 0.8,
-        roughness: 0.25,
+        color: '#9aa0ae',
+        metalness: 0.7,
+        roughness: 0.35,
       }),
     []
   );
@@ -53,9 +53,9 @@ export const ProceduralLaptop: React.FC<LaptopProps> = ({
   const keyboardWellMaterial = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: '#121316',
-        metalness: 0.4,
-        roughness: 0.6,
+        color: '#767c8c',
+        metalness: 0.55,
+        roughness: 0.5,
       }),
     []
   );
@@ -63,9 +63,9 @@ export const ProceduralLaptop: React.FC<LaptopProps> = ({
   const keyMaterial = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: '#1a1b1f',
+        color: '#2a2d38',
         metalness: 0.2,
-        roughness: 0.7,
+        roughness: 0.6,
       }),
     []
   );
@@ -73,9 +73,9 @@ export const ProceduralLaptop: React.FC<LaptopProps> = ({
   const trackpadMaterial = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: '#262930',
-        metalness: 0.5,
-        roughness: 0.35,
+        color: '#8e94a3',
+        metalness: 0.65,
+        roughness: 0.4,
       }),
     []
   );
@@ -83,9 +83,9 @@ export const ProceduralLaptop: React.FC<LaptopProps> = ({
   const bezelMaterial = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: '#0c0d10',
+        color: '#181b24',
         metalness: 0.3,
-        roughness: 0.8,
+        roughness: 0.75,
       }),
     []
   );
@@ -93,9 +93,9 @@ export const ProceduralLaptop: React.FC<LaptopProps> = ({
   const screenSurfaceMaterial = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: '#030407',
+        color: '#080a12',
         metalness: 0.1,
-        roughness: 0.2,
+        roughness: 0.15,
       }),
     []
   );

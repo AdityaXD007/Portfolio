@@ -13,18 +13,18 @@ export const Mountains: React.FC<MountainsProps> = () => {
   const peaks = useMemo(
     () => [
       // Far background massive ridge
-      { pos: [0, 1.2, -16] as [number, number, number], r: 9, h: 7, seg: 5, color: '#0c101c' },
-      { pos: [-8, 0.8, -17] as [number, number, number], r: 8, h: 6, seg: 5, color: '#090d17' },
-      { pos: [8, 0.9, -17] as [number, number, number], r: 8.5, h: 6.2, seg: 5, color: '#0a0e1a' },
+      { pos: [0, 1.4, -16] as [number, number, number], r: 9, h: 7, seg: 5, color: '#1b2150' },
+      { pos: [-8, 1.0, -17] as [number, number, number], r: 8, h: 6, seg: 5, color: '#181e48' },
+      { pos: [8, 1.1, -17] as [number, number, number], r: 8.5, h: 6.2, seg: 5, color: '#1a204d' },
 
       // Midground prominent Himalayan peaks
-      { pos: [-4.5, 0.2, -12] as [number, number, number], r: 5.5, h: 4.8, seg: 6, color: '#13192b' },
-      { pos: [0, 0.4, -11] as [number, number, number], r: 4.8, h: 4.4, seg: 5, color: '#161e33' },
-      { pos: [4.2, 0.1, -12] as [number, number, number], r: 5.2, h: 4.6, seg: 6, color: '#121829' },
+      { pos: [-4.5, 0.4, -12] as [number, number, number], r: 5.5, h: 4.8, seg: 6, color: '#252c66' },
+      { pos: [0, 0.6, -11] as [number, number, number], r: 4.8, h: 4.4, seg: 5, color: '#28306e' },
+      { pos: [4.2, 0.3, -12] as [number, number, number], r: 5.2, h: 4.6, seg: 6, color: '#22295e' },
 
       // Foreground subtle foothills
-      { pos: [-2.2, -0.6, -8] as [number, number, number], r: 3.2, h: 2.6, seg: 5, color: '#1a233b' },
-      { pos: [2.5, -0.7, -8] as [number, number, number], r: 3.4, h: 2.7, seg: 5, color: '#192238' },
+      { pos: [-2.2, -0.4, -8] as [number, number, number], r: 3.2, h: 2.6, seg: 5, color: '#1b2150' },
+      { pos: [2.5, -0.5, -8] as [number, number, number], r: 3.4, h: 2.7, seg: 5, color: '#212759' },
     ],
     []
   );
@@ -41,9 +41,11 @@ export const Mountains: React.FC<MountainsProps> = () => {
           <coneGeometry args={[p.r, p.h, p.seg]} />
           <meshStandardMaterial
             color={p.color}
+            emissive={p.color}
+            emissiveIntensity={0.22}
             flatShading={true}
-            roughness={0.9}
-            metalness={0.1}
+            roughness={0.85}
+            metalness={0.15}
           />
         </mesh>
       ))}
@@ -52,9 +54,9 @@ export const Mountains: React.FC<MountainsProps> = () => {
       <mesh position={[0, -0.6, -7]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[40, 25]} />
         <meshBasicMaterial
-          color="#070b14"
+          color="#0b0d24"
           transparent
-          opacity={0.85}
+          opacity={0.7}
           depthWrite={false}
         />
       </mesh>

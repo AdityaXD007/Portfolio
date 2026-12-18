@@ -1,4 +1,5 @@
 import React, { useRef, useState, Suspense } from 'react';
+import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
 import LaptopScene from '../components/3d/LaptopScene';
 import CanvasLoader from '../components/3d/CanvasLoader';
@@ -41,7 +42,7 @@ export const LabPage: React.FC = () => {
   const renderFallbackOnly = capabilities.shouldFallbackTo2D && !override2DFallback;
 
   return (
-    <div className="relative w-full bg-[#070b14] text-white">
+    <div className="relative w-full bg-[#0b0d24] text-white">
       {/* ================= Top Navigation Bar ================= */}
       <nav
         aria-label="Lab navigation"
@@ -259,7 +260,7 @@ export const LabPage: React.FC = () => {
       {!renderFallbackOnly && (
         <div
           ref={containerRef}
-          className="relative w-full h-[400vh] bg-[#070b14]"
+          className="relative w-full h-[400vh] bg-[#0b0d24]"
         >
           {/* Sticky 100vh Canvas Viewport */}
           <div className="sticky top-0 w-full h-screen overflow-hidden">
@@ -271,9 +272,11 @@ export const LabPage: React.FC = () => {
                 gl={{
                   antialias: true,
                   powerPreference: 'high-performance',
-                  stencil: false,
+                  toneMapping: THREE.ACESFilmicToneMapping,
+                  outputColorSpace: THREE.SRGBColorSpace,
                 }}
               >
+                <color attach="background" args={['#0b0d24']} />
                 <Suspense fallback={null}>
                   <LaptopScene
                     progressRef={progressRef}
