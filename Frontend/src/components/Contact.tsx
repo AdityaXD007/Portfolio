@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Mail, MapPin, Send, CheckCircle2, AlertCircle, Loader2, Copy } from 'lucide-react';
@@ -26,7 +28,7 @@ const Contact: React.FC = () => {
           Accept: "application/json",
         },
         body: JSON.stringify({
-          access_key: import.meta.env.VITE_WEB3FORMS_ACCESS_KEY,
+          access_key: process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY,
           subject: `New Message from ${formData.name} - Portfolio`,
           from_name: "Aditya Portfolio",
           ...formData,

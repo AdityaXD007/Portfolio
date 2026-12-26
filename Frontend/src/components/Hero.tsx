@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, type Variants } from 'framer-motion';
 import { ArrowRight, Download } from 'lucide-react';

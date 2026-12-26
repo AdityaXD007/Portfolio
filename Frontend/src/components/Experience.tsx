@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { BookOpen, Briefcase, Calendar, GraduationCap } from 'lucide-react';

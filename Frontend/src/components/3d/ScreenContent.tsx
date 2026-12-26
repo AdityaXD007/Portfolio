@@ -1,43 +1,119 @@
+'use client';
+
 import React, { useRef } from 'react';
+import * as THREE from 'three';
 import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { ExternalLink, Sparkles } from 'lucide-react';
 import { GithubIcon as Github } from '../Icons';
 import { projects, type Project } from '../../data/projects';
 
+const SCREEN_TIMELINE = {
+  INTERACTIVE_START: 0.70,
+  SCROLL_START: 0.74,
+  SCROLL_END: 1.0,
+  FADE_START_RATIO: 0.40,
+  FADE_END_RATIO: 0.90,
+  SCROLL_DAMPING_SPEED: 10,
+};
+
 export interface ScreenContentProps {
   progressRef: React.MutableRefObject<number>;
+  lidAngleRef?: React.MutableRefObject<number>;
+  maxLidAngle?: number;
   manualActive?: boolean;
+  prefersReducedMotion?: boolean;
 }
 
 export const ScreenContent: React.FC<ScreenContentProps> = ({
   progressRef,
+  lidAngleRef,
+  maxLidAngle = (105 * Math.PI) / 180,
   manualActive = false,
+  prefersReducedMotion = false,
 }) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const domWrapperRef = useRef<HTMLDivElement>(null);
-  const lastScrollProgressRef = useRef<number>(-1);
+  const currentScrollProgressRef = useRef<number>(0);
+  const lastScrollTopRef = useRef<number>(-1);
+  const lastActiveRef = useRef<boolean | null>(null);
+  const lastOpacityRef = useRef<number>(-1);
 
-  useFrame(() => {
-    const rawProgress = progressRef.current;
+  useFrame((_, delta) => {
+    const rawProgress = Math.max(0, Math.min(1, progressRef.current));
+
     // Interactive threshold: after camera dollies in (progress >= 0.70)
-    const active = manualActive || rawProgress >= 0.70;
+    const active = manualActive || rawProgress >= SCREEN_TIMELINE.INTERACTIVE_START;
 
     if (domWrapperRef.current) {
-      domWrapperRef.current.style.pointerEvents = active ? 'auto' : 'none';
-      domWrapperRef.current.style.userSelect = active ? 'auto' : 'none';
+      // Update pointerEvents only when the active state changes
+      if (active !== lastActiveRef.current) {
+        lastActiveRef.current = active;
+        domWrapperRef.current.style.pointerEvents = active ? 'auto' : 'none';
+        domWrapperRef.current.style.userSelect = active ? 'auto' : 'none';
+      }
+
+      // Fade screen content in as the lid goes from 40% to 90% open
+      const openRatio = lidAngleRef
+        ? Math.max(0, Math.min(1, lidAngleRef.current / maxLidAngle))
+        : Math.max(0, Math.min(1, rawProgress / 0.35));
+      const fadeT =
+        (openRatio - SCREEN_TIMELINE.FADE_START_RATIO) /
+        (SCREEN_TIMELINE.FADE_END_RATIO - SCREEN_TIMELINE.FADE_START_RATIO);
+      const opacity = THREE.MathUtils.smoothstep(
+        Math.max(0, Math.min(1, fadeT)),
+        0,
+        1
+      );
+
+      if (
+        Math.abs(opacity - lastOpacityRef.current) > 0.005 ||
+        (opacity === 0 && lastOpacityRef.current !== 0) ||
+        (opacity === 1 && lastOpacityRef.current !== 1)
+      ) {
+        lastOpacityRef.current = opacity;
+        domWrapperRef.current.style.opacity = opacity.toFixed(3);
+      }
     }
 
-    // When scrolling in range 0.70 - 1.0, drive inner screen vertical scroll
-    if (!manualActive && rawProgress >= 0.70 && scrollContainerRef.current) {
-      const t = Math.min(1, Math.max(0, (rawProgress - 0.70) / 0.30));
-      // Only update DOM scroll if value changed noticeably
-      if (Math.abs(t - lastScrollProgressRef.current) > 0.001) {
-        lastScrollProgressRef.current = t;
-        const container = scrollContainerRef.current;
-        const maxScroll = container.scrollHeight - container.clientHeight;
-        if (maxScroll > 0) {
-          container.scrollTop = t * maxScroll;
+    // Screen scroll: hold from 0.70 to 0.74, then scroll from 0.74 to 1.0,
+    // damping scrollTop to match the camera and returning cleanly to 0 on scroll up.
+    if (!manualActive && scrollContainerRef.current) {
+      const targetScrollT =
+        rawProgress <= SCREEN_TIMELINE.SCROLL_START
+          ? 0
+          : Math.min(
+              1,
+              (rawProgress - SCREEN_TIMELINE.SCROLL_START) /
+                (SCREEN_TIMELINE.SCROLL_END - SCREEN_TIMELINE.SCROLL_START)
+            );
+
+      if (prefersReducedMotion) {
+        currentScrollProgressRef.current = targetScrollT;
+      } else {
+        currentScrollProgressRef.current = THREE.MathUtils.damp(
+          currentScrollProgressRef.current,
+          targetScrollT,
+          SCREEN_TIMELINE.SCROLL_DAMPING_SPEED,
+          delta
+        );
+        if (targetScrollT === 0 && currentScrollProgressRef.current < 0.0005) {
+          currentScrollProgressRef.current = 0;
+        } else if (targetScrollT === 1 && currentScrollProgressRef.current > 0.9995) {
+          currentScrollProgressRef.current = 1;
+        }
+      }
+
+      const container = scrollContainerRef.current;
+      const maxScroll = container.scrollHeight - container.clientHeight;
+      if (maxScroll > 0) {
+        const nextScrollTop = currentScrollProgressRef.current * maxScroll;
+        if (
+          Math.abs(nextScrollTop - lastScrollTopRef.current) > 0.5 ||
+          (nextScrollTop === 0 && lastScrollTopRef.current !== 0)
+        ) {
+          lastScrollTopRef.current = nextScrollTop;
+          container.scrollTop = nextScrollTop;
         }
       }
     }
@@ -48,8 +124,8 @@ export const ScreenContent: React.FC<ScreenContentProps> = ({
       transform
       occlude="blending"
       position={[0, 0, 0.005]}
-      // Scale 960px width x 600px height to 2.88 x 1.80 Three.js units
-      scale={0.003}
+      // Drei <Html transform> maps 1px to (10/400)=0.025 units, so 960x600px at scale 0.12 = 2.88 x 1.80 units
+      scale={0.12}
       style={{
         width: '960px',
         height: '600px',
@@ -58,8 +134,8 @@ export const ScreenContent: React.FC<ScreenContentProps> = ({
     >
       <div
         ref={domWrapperRef}
-        style={{ pointerEvents: manualActive ? 'auto' : 'none' }}
-        className="w-[960px] h-[600px] bg-[#090d16] text-slate-100 flex flex-col font-sans select-none antialiased border border-slate-800/80 shadow-2xl transition-opacity duration-300"
+        style={{ pointerEvents: manualActive ? 'auto' : 'none', opacity: 0 }}
+        className="w-[960px] h-[600px] bg-[#090d16] text-slate-100 flex flex-col font-sans select-none antialiased border border-slate-800/80 shadow-2xl"
       >
         {/* ================= Screen Top Browser Chrome ================= */}
         <div className="h-10 bg-slate-950/90 border-b border-slate-800/90 flex items-center justify-between px-4 shrink-0">

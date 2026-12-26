@@ -34,7 +34,7 @@ export function useScrollProgress(
       trigger: el,
       start: 'top top',
       end: 'bottom bottom',
-      scrub: 0.6, // Smooth scrub response
+      scrub: true, // Let useFrame damping handle smoothing without double-lag
       onUpdate: (self) => {
         progressRef.current = self.progress;
       },

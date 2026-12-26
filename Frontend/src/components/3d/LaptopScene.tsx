@@ -1,4 +1,6 @@
-import React, { useRef } from 'react';
+'use client';
+
+import React, { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { PerformanceMonitor, Environment, Lightformer } from '@react-three/drei';
@@ -44,11 +46,13 @@ const CAMERA_CONFIG = {
   CAMERA_DAMPING_SPEED: 10,
   PARALLAX_STRENGTH_X: 0.12,
   PARALLAX_STRENGTH_Y: 0.08,
+  INTERACTIVE_PARALLAX_SCALE: 0.25,
 };
 
 export interface LaptopSceneProps {
   progressRef: React.MutableRefObject<number>;
   manualLidAngle?: number | null;
+  prefersReducedMotion?: boolean;
   onDprChange?: (newDpr: number) => void;
   children?: React.ReactNode;
 }
@@ -56,10 +60,19 @@ export interface LaptopSceneProps {
 export const LaptopScene: React.FC<LaptopSceneProps> = ({
   progressRef,
   manualLidAngle = null,
+  prefersReducedMotion = false,
   onDprChange,
   children,
 }) => {
   const { camera } = useThree();
+
+  // Detect touch devices once on mount instead of every frame
+  const isTouchDevice = useMemo(
+    () =>
+      typeof window !== 'undefined' &&
+      ('ontouchstart' in window || navigator.maxTouchPoints > 0),
+    []
+  );
 
   // Smoothed runtime state refs (avoid React re-renders in 60fps loop)
   const currentLidAngle = useRef<number>(0);
@@ -92,18 +105,21 @@ export const LaptopScene: React.FC<LaptopSceneProps> = ({
     } else if (p <= SCROLL_TIMELINE.LID_OPEN_END) {
       const tLid = (p - SCROLL_TIMELINE.LID_OPEN_START) /
         (SCROLL_TIMELINE.LID_OPEN_END - SCROLL_TIMELINE.LID_OPEN_START);
-      desiredLidAngle = tLid * LID_CONFIG.OPEN_RAD;
+      const easedLid = THREE.MathUtils.smoothstep(tLid, 0, 1);
+      desiredLidAngle = easedLid * LID_CONFIG.OPEN_RAD;
     } else {
       desiredLidAngle = LID_CONFIG.OPEN_RAD;
     }
 
-    // Smooth lid angle with damping
-    currentLidAngle.current = THREE.MathUtils.damp(
-      currentLidAngle.current,
-      desiredLidAngle,
-      LID_CONFIG.DAMPING_SPEED,
-      delta
-    );
+    // Smooth lid angle with damping (or jump directly if reduced motion is preferred)
+    currentLidAngle.current = prefersReducedMotion
+      ? desiredLidAngle
+      : THREE.MathUtils.damp(
+          currentLidAngle.current,
+          desiredLidAngle,
+          LID_CONFIG.DAMPING_SPEED,
+          delta
+        );
     laptopLidAngleRef.current = currentLidAngle.current;
 
     // Fade screen glow pointLight as lid opens (0 intensity when closed)
@@ -119,15 +135,16 @@ export const LaptopScene: React.FC<LaptopSceneProps> = ({
     } else if (p <= SCROLL_TIMELINE.LID_OPEN_END) {
       // Phase 1: Overview ease while lid opens
       const tLid = p / SCROLL_TIMELINE.LID_OPEN_END;
+      const easedLid = THREE.MathUtils.smoothstep(tLid, 0, 1);
       targetCamPos.current.lerpVectors(
         CAMERA_CONFIG.START_POS,
         CAMERA_CONFIG.LID_OPEN_POS,
-        tLid
+        easedLid
       );
       targetCamTarget.current.lerpVectors(
         CAMERA_CONFIG.START_TARGET,
         CAMERA_CONFIG.LID_OPEN_TARGET,
-        tLid
+        easedLid
       );
     } else if (p <= SCROLL_TIMELINE.DOLLY_END) {
       // Phase 2: Dolly in toward the laptop screen
@@ -151,71 +168,80 @@ export const LaptopScene: React.FC<LaptopSceneProps> = ({
     }
 
     // 3. Cursor Parallax Calculation
-    // Disabled while the lid is moving (progress <= 0.35) and on touch devices
-    const isTouchDevice =
-      typeof window !== 'undefined' &&
-      ('ontouchstart' in window || navigator.maxTouchPoints > 0);
-    const isLidMoving = p < SCROLL_TIMELINE.LID_OPEN_END && manualLidAngle === null;
+    // Disabled while the lid is moving (progress < 0.35), on touch devices, or with reduced motion.
+    // Reduced to 25% strength once progress >= 0.70 so screen links stay easy to click.
+    if (prefersReducedMotion) {
+      currentParallaxX.current = 0;
+      currentParallaxY.current = 0;
+      currentCamPos.current.copy(targetCamPos.current);
+      currentCamTarget.current.copy(targetCamTarget.current);
+    } else {
+      const isLidMoving = p < SCROLL_TIMELINE.LID_OPEN_END && manualLidAngle === null;
+      const parallaxScale =
+        p >= SCROLL_TIMELINE.INTERACTIVE_START
+          ? CAMERA_CONFIG.INTERACTIVE_PARALLAX_SCALE
+          : 1;
 
-    let targetPx = 0;
-    let targetPy = 0;
-    if (!isTouchDevice && !isLidMoving) {
-      targetPx = state.pointer.x * CAMERA_CONFIG.PARALLAX_STRENGTH_X;
-      targetPy = state.pointer.y * CAMERA_CONFIG.PARALLAX_STRENGTH_Y;
+      let targetPx = 0;
+      let targetPy = 0;
+      if (!isTouchDevice && !isLidMoving) {
+        targetPx = state.pointer.x * CAMERA_CONFIG.PARALLAX_STRENGTH_X * parallaxScale;
+        targetPy = state.pointer.y * CAMERA_CONFIG.PARALLAX_STRENGTH_Y * parallaxScale;
+      }
+
+      currentParallaxX.current = THREE.MathUtils.damp(
+        currentParallaxX.current,
+        targetPx,
+        6,
+        delta
+      );
+      currentParallaxY.current = THREE.MathUtils.damp(
+        currentParallaxY.current,
+        targetPy,
+        6,
+        delta
+      );
+
+      // Apply damping to camera position
+      currentCamPos.current.x = THREE.MathUtils.damp(
+        currentCamPos.current.x,
+        targetCamPos.current.x + currentParallaxX.current,
+        CAMERA_CONFIG.CAMERA_DAMPING_SPEED,
+        delta
+      );
+      currentCamPos.current.y = THREE.MathUtils.damp(
+        currentCamPos.current.y,
+        targetCamPos.current.y + currentParallaxY.current,
+        CAMERA_CONFIG.CAMERA_DAMPING_SPEED,
+        delta
+      );
+      currentCamPos.current.z = THREE.MathUtils.damp(
+        currentCamPos.current.z,
+        targetCamPos.current.z,
+        CAMERA_CONFIG.CAMERA_DAMPING_SPEED,
+        delta
+      );
+
+      // Apply damping to camera target lookAt
+      currentCamTarget.current.x = THREE.MathUtils.damp(
+        currentCamTarget.current.x,
+        targetCamTarget.current.x + currentParallaxX.current * 0.5,
+        CAMERA_CONFIG.CAMERA_DAMPING_SPEED,
+        delta
+      );
+      currentCamTarget.current.y = THREE.MathUtils.damp(
+        currentCamTarget.current.y,
+        targetCamTarget.current.y + currentParallaxY.current * 0.5,
+        CAMERA_CONFIG.CAMERA_DAMPING_SPEED,
+        delta
+      );
+      currentCamTarget.current.z = THREE.MathUtils.damp(
+        currentCamTarget.current.z,
+        targetCamTarget.current.z,
+        CAMERA_CONFIG.CAMERA_DAMPING_SPEED,
+        delta
+      );
     }
-
-    currentParallaxX.current = THREE.MathUtils.damp(
-      currentParallaxX.current,
-      targetPx,
-      6,
-      delta
-    );
-    currentParallaxY.current = THREE.MathUtils.damp(
-      currentParallaxY.current,
-      targetPy,
-      6,
-      delta
-    );
-
-    // Apply damping to camera position
-    currentCamPos.current.x = THREE.MathUtils.damp(
-      currentCamPos.current.x,
-      targetCamPos.current.x + currentParallaxX.current,
-      CAMERA_CONFIG.CAMERA_DAMPING_SPEED,
-      delta
-    );
-    currentCamPos.current.y = THREE.MathUtils.damp(
-      currentCamPos.current.y,
-      targetCamPos.current.y + currentParallaxY.current,
-      CAMERA_CONFIG.CAMERA_DAMPING_SPEED,
-      delta
-    );
-    currentCamPos.current.z = THREE.MathUtils.damp(
-      currentCamPos.current.z,
-      targetCamPos.current.z,
-      CAMERA_CONFIG.CAMERA_DAMPING_SPEED,
-      delta
-    );
-
-    // Apply damping to camera target lookAt
-    currentCamTarget.current.x = THREE.MathUtils.damp(
-      currentCamTarget.current.x,
-      targetCamTarget.current.x + currentParallaxX.current * 0.5,
-      CAMERA_CONFIG.CAMERA_DAMPING_SPEED,
-      delta
-    );
-    currentCamTarget.current.y = THREE.MathUtils.damp(
-      currentCamTarget.current.y,
-      targetCamTarget.current.y + currentParallaxY.current * 0.5,
-      CAMERA_CONFIG.CAMERA_DAMPING_SPEED,
-      delta
-    );
-    currentCamTarget.current.z = THREE.MathUtils.damp(
-      currentCamTarget.current.z,
-      targetCamTarget.current.z,
-      CAMERA_CONFIG.CAMERA_DAMPING_SPEED,
-      delta
-    );
 
     camera.position.copy(currentCamPos.current);
     camera.lookAt(currentCamTarget.current);
@@ -303,7 +329,10 @@ export const LaptopScene: React.FC<LaptopSceneProps> = ({
       <Laptop lidAngleRef={laptopLidAngleRef}>
         <ScreenContent
           progressRef={progressRef}
+          lidAngleRef={laptopLidAngleRef}
+          maxLidAngle={LID_CONFIG.OPEN_RAD}
           manualActive={manualLidAngle !== null && manualLidAngle !== undefined}
+          prefersReducedMotion={prefersReducedMotion}
         />
         {children}
       </Laptop>

@@ -26,8 +26,13 @@ Frontend/node_modules/
 # Build outputs
 dist/
 build/
+.next/
+out/
 Frontend/dist/
 Frontend/dist-ssr/
+Frontend/.next/
+Frontend/out/
+Frontend/next-env.d.ts
 
 # Logs
 *.log

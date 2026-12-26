@@ -1,14 +1,17 @@
-import React, { useRef, useState, Suspense } from 'react';
+'use client';
+
+import React, { useRef, useState, useEffect, Suspense } from 'react';
+import Link from 'next/link';
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
-import LaptopScene from '../components/3d/LaptopScene';
-import CanvasLoader from '../components/3d/CanvasLoader';
-import ProjectsList from '../components/ProjectsList';
+import LaptopScene from './3d/LaptopScene';
+import CanvasLoader from './3d/CanvasLoader';
+import ProjectsList from './ProjectsList';
 import { useScrollProgress } from '../hooks/useScrollProgress';
 import { useDeviceCapabilities } from '../hooks/useDeviceCapabilities';
 import { Info, HelpCircle, X } from 'lucide-react';
 
-export const LabPage: React.FC = () => {
+export const LabExperience: React.FC = () => {
   // Container ref for 400vh GSAP ScrollTrigger measurement
   const containerRef = useRef<HTMLDivElement>(null);
   const { progressRef } = useScrollProgress(containerRef);
@@ -18,12 +21,12 @@ export const LabPage: React.FC = () => {
   const [override2DFallback, setOverride2DFallback] = useState<boolean>(false);
 
   // Clamped device pixel ratio state [1, 2] monitored by PerformanceMonitor
-  const [dpr, setDpr] = useState<number>(() => {
-    if (typeof window !== 'undefined') {
-      return Math.min(Math.max(window.devicePixelRatio || 1, 1), 2);
-    }
-    return 1.5;
-  });
+  const [dpr, setDpr] = useState<number>(1.5);
+
+  useEffect(() => {
+    const clamped = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2);
+    setDpr(clamped);
+  }, []);
 
   // Manual debug controls
   const [isManualDebug, setIsManualDebug] = useState<boolean>(false);
@@ -49,12 +52,12 @@ export const LabPage: React.FC = () => {
         className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 sm:px-6 py-3 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/80 shadow-lg"
       >
         <div className="flex items-center gap-3">
-          <a
+          <Link
             href="/"
             className="text-xs font-semibold text-slate-400 hover:text-white transition-colors flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-indigo-400 rounded px-2 py-1"
           >
             &larr; Portfolio
-          </a>
+          </Link>
           <span className="text-slate-700 hidden sm:inline">|</span>
           <div className="flex items-center gap-2">
             <h1 className="text-xs sm:text-sm font-bold tracking-wide text-white">
@@ -281,6 +284,7 @@ export const LabPage: React.FC = () => {
                   <LaptopScene
                     progressRef={progressRef}
                     manualLidAngle={manualLidAngleRad}
+                    prefersReducedMotion={capabilities.prefersReducedMotion}
                     onDprChange={setDpr}
                   />
                 </Suspense>
@@ -320,4 +324,4 @@ export const LabPage: React.FC = () => {
   );
 };
 
-export default LabPage;
+export default LabExperience;

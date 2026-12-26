@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import { ExternalLink, Sparkles } from 'lucide-react';
 import { GithubIcon as Github } from './Icons';

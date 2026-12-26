@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import { motion } from 'framer-motion';
 import { ExternalLink, MessageSquare, ShieldCheck, Video, GraduationCap, ArrowRight } from 'lucide-react';

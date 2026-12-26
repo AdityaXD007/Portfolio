@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Code2, Cpu, Globe, Rocket } from 'lucide-react';

@@ -10,8 +10,8 @@
   --color-muted: #E2E8F0;
   --color-card: #1E293B;
   --color-border: #334155;
-  
-  --font-sans: "Inter", sans-serif;
+
+  --font-sans: var(--font-inter), "Inter", sans-serif;
 }
 
 @layer base {
@@ -40,7 +40,7 @@
   * {
     @apply border-border;
   }
-  
+
   body {
     @apply bg-background text-[#E2E8F0] font-sans antialiased;
   }

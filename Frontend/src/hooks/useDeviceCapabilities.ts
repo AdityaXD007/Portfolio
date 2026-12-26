@@ -70,19 +70,33 @@ function checkCapabilities(): DeviceCapabilities {
   };
 }
 
+const DEFAULT_CAPABILITIES: DeviceCapabilities = {
+  isLowEnd: false,
+  prefersReducedMotion: false,
+  webGLAvailable: true,
+  isSmallScreen: false,
+  shouldFallbackTo2D: false,
+};
+
 /**
  * Checks device capabilities, WebGL support, and user accessibility preferences.
  * Determines whether to display the 3D canvas or gracefully fallback to 2D ProjectsList.
  */
 export function useDeviceCapabilities(): DeviceCapabilities {
-  const [capabilities, setCapabilities] = useState<DeviceCapabilities>(checkCapabilities);
+  const [capabilities, setCapabilities] = useState<DeviceCapabilities>(DEFAULT_CAPABILITIES);
 
   useEffect(() => {
-    const handleResize = () => {
+    const handleUpdate = () => {
       setCapabilities(checkCapabilities());
     };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    handleUpdate();
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    window.addEventListener('resize', handleUpdate);
+    motionQuery.addEventListener('change', handleUpdate);
+    return () => {
+      window.removeEventListener('resize', handleUpdate);
+      motionQuery.removeEventListener('change', handleUpdate);
+    };
   }, []);
 
   return capabilities;
