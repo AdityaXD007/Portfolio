@@ -6,9 +6,9 @@
     "semantic_hash": ""
   },
   "Frontend/package.json": {
-    "mtime": 1798217295.9017484,
-    "seen": 1798217620.7699533,
-    "ast_hash": "69551a0c60d1de14c23db832f8e353a9",
+    "mtime": 1798305589.7005482,
+    "seen": 1798307580.4144142,
+    "ast_hash": "db32baaaa35449c8d9f9c973047c57b2",
     "semantic_hash": ""
   },
   "Frontend/postcss.config.js": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "Frontend/src/app/layout.tsx": {
-    "mtime": 1798131325.3115106,
-    "seen": 1798132158.6008484,
-    "ast_hash": "ab69f56eb38d2e28e465914ac7ed51c5",
+    "mtime": 1798308505.7479198,
+    "seen": 1798308555.1203606,
+    "ast_hash": "35e91a2e1d9f97a92a109d3696a1df7c",
     "semantic_hash": ""
   },
   "Frontend/src/app/page.tsx": {
@@ -252,15 +252,15 @@
     "semantic_hash": ""
   },
   "Frontend/src/app/intro/page.tsx": {
-    "mtime": 1798217557.5910168,
-    "seen": 1798217620.7699594,
-    "ast_hash": "a5c3ad35104c0234a8053f4272f970db",
+    "mtime": 1798304675.9228146,
+    "seen": 1798307580.4144201,
+    "ast_hash": "b57abb4c3465389122d835ce3aa6118d",
     "semantic_hash": ""
   },
   "Frontend/src/components/CinematicIntro.tsx": {
-    "mtime": 1798218251.046437,
-    "seen": 1798218285.0320354,
-    "ast_hash": "a6258c8c81e6f721d8c602d3cbb016ff",
+    "mtime": 1798309242.3096037,
+    "seen": 1798309275.2223644,
+    "ast_hash": "02311a9752240f02ca083ae1f5adbf63",
     "semantic_hash": ""
   },
   "Frontend/AGENTS.md": {
@@ -269,46 +269,10 @@
     "ast_hash": "52c86b72e163b3f31eb1ecba5472250d",
     "semantic_hash": ""
   },
-  "Frontend/public/videos/clip1.mp4": {
-    "mtime": 1798178392.450444,
-    "seen": 1798217620.770039,
-    "ast_hash": "cee2115b14f246c6bb2f8b2654230956",
-    "semantic_hash": ""
-  },
-  "Frontend/public/videos/clip2.mp4": {
-    "mtime": 1798217815.3483503,
-    "seen": 1798218285.0320935,
-    "ast_hash": "795f6e292e1c5f2051491b9099fd37c6",
-    "semantic_hash": ""
-  },
-  "Frontend/public/videos/clip3.mp4": {
-    "mtime": 1798182332.8094404,
-    "seen": 1798217620.7700422,
-    "ast_hash": "65cc7402b2372cda2d3aa5d1bea12bf5",
-    "semantic_hash": ""
-  },
-  "Frontend/public/videos/clip4.mp4": {
-    "mtime": 1798182576.3222547,
-    "seen": 1798217620.7700438,
-    "ast_hash": "59fde0339478e590b878162dfb22d2b0",
-    "semantic_hash": ""
-  },
-  "Frontend/public/videos/clip5.mp4": {
-    "mtime": 1798182740.6310616,
-    "seen": 1798217620.7700453,
-    "ast_hash": "f3b506fc1cdeca2c201c20b1333dabd3",
-    "semantic_hash": ""
-  },
-  "Frontend/public/videos/clip6.mp4": {
-    "mtime": 1798183021.8264892,
-    "seen": 1798217620.7700467,
-    "ast_hash": "c511409e0a2baf94b67b4a3aefef0487",
-    "semantic_hash": ""
-  },
   "Frontend/public/videos/web/clip1.mp4": {
-    "mtime": 1798218137.3301365,
-    "seen": 1798218285.0321028,
-    "ast_hash": "1ee6a0e39a4ee618fbfb833525823ff5",
+    "mtime": 1798294323.954147,
+    "seen": 1798307580.414514,
+    "ast_hash": "322346a8421dc9e593661b96e40dc751",
     "semantic_hash": ""
   },
   "Frontend/public/videos/web/clip2.mp4": {
@@ -339,6 +303,36 @@
     "mtime": 1798218165.0477176,
     "seen": 1798218285.0321105,
     "ast_hash": "2cac30f64dc4c1249410d8aa006b480a",
+    "semantic_hash": ""
+  },
+  "Frontend/src/components/SmoothScroll.tsx": {
+    "mtime": 1798305601.0276194,
+    "seen": 1798307580.4144678,
+    "ast_hash": "539d8a73a6b9c103c0d8e7d4329bf699",
+    "semantic_hash": ""
+  },
+  "Frontend/vercel.json": {
+    "mtime": 1798307344.0844896,
+    "seen": 1798307580.4144828,
+    "ast_hash": "00535626cc43c9c63143d5c4911f78cd",
+    "semantic_hash": ""
+  },
+  "Frontend/public/videos/web/clip00.mp4": {
+    "mtime": 1798308289.051172,
+    "seen": 1798308376.2838318,
+    "ast_hash": "e5f0e64f7039d420f85ac9148de0f129",
+    "semantic_hash": ""
+  },
+  "Frontend/fishtail-frame.png": {
+    "mtime": 1798308040.812089,
+    "seen": 1798308223.3586547,
+    "ast_hash": "188a1f679f0fcbc30509c3259626c0d5",
+    "semantic_hash": ""
+  },
+  "Frontend/public/images/fishtail-cutout.png": {
+    "mtime": 1798308238.9474335,
+    "seen": 1798308376.28383,
+    "ast_hash": "a886762bc09c3ef0c2bb1d0bd324f562",
     "semantic_hash": ""
   },
   "package-lock.json": {

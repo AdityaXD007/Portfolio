@@ -12,6 +12,7 @@
   --color-border: #334155;
 
   --font-sans: var(--font-inter), "Inter", sans-serif;
+  --font-display: var(--font-cinzel), "Cinzel", Georgia, serif;
 }
 
 @layer base {

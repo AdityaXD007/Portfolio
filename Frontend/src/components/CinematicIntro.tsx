@@ -1,10 +1,17 @@
 'use client';
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { Anton } from 'next/font/google';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 import { scrollToTarget } from '@/components/SmoothScroll';
+
+const anton = Anton({
+  subsets: ['latin'],
+  weight: '400',
+  display: 'swap',
+});
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -22,6 +29,19 @@ export interface IntroClip {
  * Full journey sequence durations (seconds): 8, 8, 4, 4, 11, 15.
  */
 const IDLE_CLIP_SRC = '/videos/web/clip00.mp4';
+const FISHTAIL_CUTOUT_SRC = '/images/fishtail-cutout.png';
+const IDLE_MEDIA_ASPECT = 1280 / 720;
+const SUMMIT_Y_RATIO = 0.4;
+const SUMMIT_OVERLAP_RATIO = 0.45;
+const SUMMIT_TOP_CSS = 'calc(50% - 0.1 * max(100%, 56.25vw) + 7.1vw)';
+const IDLE_TITLE_TEXT = 'ADITYA KARKI';
+const IDLE_SUBTITLE_TEXT = 'FULL-STACK DEVELOPER';
+const IDLE_TITLE_LEFT = Array.from('ADITYA');
+const IDLE_TITLE_RIGHT = Array.from('KARKI');
+const IDLE_TITLE_EXIT_MAX_PX = 360;
+const IDLE_TITLE_SINK_PX = 140;
+const IDLE_TITLE_DROP_SHADOW = 'drop-shadow(0 14px 36px rgba(10, 20, 45, 0.26))';
+const IDLE_SUBTITLE_TEXT_SHADOW = '0 2px 12px rgba(8, 18, 42, 0.35)';
 
 const INTRO_CLIPS: readonly IntroClip[] = [
   { id: 'clip1', src: '/videos/web/clip1.mp4', duration: 8, label: 'Machhapuchhre' },
@@ -56,6 +76,123 @@ const CLIP_SEGMENTS: readonly ClipSegment[] = (() => {
   });
 })();
 
+interface SceneOverlay {
+  id: string;
+  primary: string;
+  secondary?: string;
+  clipIndex: number;
+  startsVisible?: boolean;
+  fadeInStart: number;
+  fadeInEnd: number;
+  fadeOutStart: number;
+  fadeOutEnd: number;
+  beforeZoom?: boolean;
+}
+
+const SCENE_OVERLAYS: readonly SceneOverlay[] = [
+  {
+    id: 'overlay-clip2',
+    primary: 'Above the clouds',
+    clipIndex: 1,
+    fadeInStart: 0.12,
+    fadeInEnd: 0.3,
+    fadeOutStart: 0.7,
+    fadeOutEnd: 0.88,
+  },
+  {
+    id: 'overlay-clip3',
+    primary: 'Pokhara, Nepal',
+    clipIndex: 2,
+    fadeInStart: 0.12,
+    fadeInEnd: 0.32,
+    fadeOutStart: 0.68,
+    fadeOutEnd: 0.88,
+  },
+  {
+    id: 'overlay-clip4',
+    primary: 'Where I build things',
+    clipIndex: 3,
+    fadeInStart: 0.12,
+    fadeInEnd: 0.32,
+    fadeOutStart: 0.68,
+    fadeOutEnd: 0.88,
+  },
+  {
+    id: 'overlay-clip5',
+    primary: 'Come on in',
+    clipIndex: 4,
+    fadeInStart: 0.12,
+    fadeInEnd: 0.28,
+    fadeOutStart: 0.72,
+    fadeOutEnd: 0.88,
+  },
+  {
+    id: 'overlay-clip6',
+    primary: 'Let me show you my work',
+    clipIndex: 5,
+    fadeInStart: 0.1,
+    fadeInEnd: 0.28,
+    fadeOutStart: 0.72,
+    fadeOutEnd: 0.92,
+    beforeZoom: true,
+  },
+];
+
+const OVERLAY_TEXT_SHADOW =
+  '0 2px 12px rgba(0, 0, 0, 0.75), 0 4px 28px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.85)';
+
+function smoothstep(t: number): number {
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+}
+
+function computeOverlayState(
+  overlay: SceneOverlay,
+  scrollPx: number,
+  zoomStartPx: number
+): { opacity: number; translateY: number } {
+  const seg = CLIP_SEGMENTS[overlay.clipIndex];
+  const segStartPx = seg.start * TOTAL_SCROLL_DISTANCE;
+  const segEndPx = overlay.beforeZoom ? zoomStartPx : seg.end * TOTAL_SCROLL_DISTANCE;
+  const spanPx = segEndPx - segStartPx;
+
+  if (spanPx <= 1) {
+    return { opacity: 0, translateY: 0 };
+  }
+
+  const t = (scrollPx - segStartPx) / spanPx;
+
+  if (overlay.startsVisible) {
+    if (t <= overlay.fadeOutStart) {
+      return { opacity: 1, translateY: 0 };
+    }
+    if (t >= overlay.fadeOutEnd) {
+      return { opacity: 0, translateY: -10 };
+    }
+    const outProgress = smoothstep(
+      (t - overlay.fadeOutStart) / Math.max(1e-4, overlay.fadeOutEnd - overlay.fadeOutStart)
+    );
+    return { opacity: 1 - outProgress, translateY: -10 * outProgress };
+  }
+
+  if (t <= overlay.fadeInStart || t >= overlay.fadeOutEnd) {
+    return { opacity: 0, translateY: t <= overlay.fadeInStart ? 12 : -8 };
+  }
+  if (t < overlay.fadeInEnd) {
+    const inProgress = smoothstep(
+      (t - overlay.fadeInStart) / Math.max(1e-4, overlay.fadeInEnd - overlay.fadeInStart)
+    );
+    return { opacity: inProgress, translateY: 12 * (1 - inProgress) };
+  }
+  if (t <= overlay.fadeOutStart) {
+    return { opacity: 1, translateY: 0 };
+  }
+  const outProgress = smoothstep(
+    (t - overlay.fadeOutStart) / Math.max(1e-4, overlay.fadeOutEnd - overlay.fadeOutStart)
+  );
+  return { opacity: 1 - outProgress, translateY: -8 * outProgress };
+}
+
 const SEEK_EPSILON = 1 / 60; // ~16ms frame tolerance
 
 function safeSeek(video: HTMLVideoElement, targetTime: number, epsilon: number): void {
@@ -89,8 +226,16 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({
 }) => {
   const sectionRef = useRef<HTMLElement>(null);
   const idleVideoRef = useRef<HTMLVideoElement | null>(null);
+  const idleTitlePosRef = useRef<HTMLDivElement | null>(null);
+  const idleTitleWrapRef = useRef<HTMLDivElement | null>(null);
+  const idleSubtitleRef = useRef<HTMLParagraphElement | null>(null);
+  const lowerLineRef = useRef<HTMLSpanElement | null>(null);
+  const titleLetterRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const cutoutRef = useRef<HTMLImageElement | null>(null);
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
+  const overlayRefs = useRef<(HTMLDivElement | null)[]>([]);
   const realDurationsRef = useRef<number[]>(INTRO_CLIPS.map((c) => c.duration));
+  const hasPlayedTitleIntroRef = useRef<boolean>(false);
 
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(false);
@@ -112,6 +257,40 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({
       query.removeEventListener('change', update);
     };
   }, []);
+
+  // Keep the idle title anchored so the 1280x720 summit (50% x, 40% y) covers 45%
+  // of the lower line height under object-cover cropping (single line on wide, lower line on narrow)
+  useEffect(() => {
+    const section = sectionRef.current;
+    const posEl = idleTitlePosRef.current;
+    if (!section || !posEl) return;
+
+    const updateSummitPosition = () => {
+      const width = section.clientWidth;
+      const height = section.clientHeight;
+      if (width <= 0 || height <= 0) return;
+      const renderedHeight = Math.max(height, width / IDLE_MEDIA_ASPECT);
+      const summitY = height / 2 + (SUMMIT_Y_RATIO - 0.5) * renderedHeight;
+      const lowerLineHeight = lowerLineRef.current?.offsetHeight ?? 0;
+      const bottomY = summitY + lowerLineHeight * SUMMIT_OVERLAP_RATIO;
+      posEl.style.top = `${bottomY.toFixed(2)}px`;
+    };
+
+    updateSummitPosition();
+
+    const observer = new ResizeObserver(updateSummitPosition);
+    observer.observe(section);
+    if (lowerLineRef.current) {
+      observer.observe(lowerLineRef.current);
+    }
+    window.addEventListener('resize', updateSummitPosition);
+    document.fonts?.ready.then(updateSummitPosition).catch(() => {});
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', updateSummitPosition);
+    };
+  }, [prefersReducedMotion]);
 
   const completeExitIdle = useCallback(() => {
     idleModeRef.current = 'hidden';
@@ -193,16 +372,45 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({
       }
 
       // Zoom clip6 from scale 1 to MAX_CLIP6_SCALE over the last 1.5 viewport heights of clip6
+      const clip6StartPx = CLIP_SEGMENTS[LAST_CLIP_INDEX].start * TOTAL_SCROLL_DISTANCE;
+      const zoomStartPx = Math.max(clip6StartPx, TOTAL_SCROLL_DISTANCE - zoomDistance);
       const clip6Video = videoRefs.current[LAST_CLIP_INDEX];
       if (clip6Video) {
-        const clip6StartPx = CLIP_SEGMENTS[LAST_CLIP_INDEX].start * TOTAL_SCROLL_DISTANCE;
-        const zoomStartPx = Math.max(clip6StartPx, TOTAL_SCROLL_DISTANCE - zoomDistance);
         const zoomSpan = Math.max(1, TOTAL_SCROLL_DISTANCE - zoomStartPx);
         const zoomProgress = Math.max(0, Math.min(1, (scrollPx - zoomStartPx) / zoomSpan));
         const scale = 1 + (MAX_CLIP6_SCALE - 1) * zoomProgress;
         clip6Video.style.transformOrigin = '51% 50%';
         clip6Video.style.transform = `scale(${scale})`;
       }
+
+      // Sink the idle title behind the mountain and fade it out together with the cutout
+      // on the first scroll, before clip1's camera moves noticeably (reverses on scroll-up)
+      const idleExitDistance = Math.max(120, Math.min(IDLE_TITLE_EXIT_MAX_PX, Math.round(vh * 0.4)));
+      const idleExitProgress = smoothstep(scrollPx / idleExitDistance);
+      const idleExitOpacity = 1 - idleExitProgress;
+      const idleExitVisibility = idleExitOpacity <= 0.001 ? 'hidden' : 'visible';
+      const sinkY = idleExitProgress * IDLE_TITLE_SINK_PX;
+      const idleTitleWrap = idleTitleWrapRef.current;
+      if (idleTitleWrap) {
+        idleTitleWrap.style.opacity = String(idleExitOpacity);
+        idleTitleWrap.style.visibility = idleExitVisibility;
+        idleTitleWrap.style.transform = `translate3d(0, ${sinkY.toFixed(2)}px, 0)`;
+      }
+      const cutout = cutoutRef.current;
+      if (cutout) {
+        cutout.style.opacity = String(idleExitOpacity);
+        cutout.style.visibility = idleExitVisibility;
+      }
+
+      // Update scroll-driven scene text overlays (none visible during final zoom/fade)
+      SCENE_OVERLAYS.forEach((overlay, idx) => {
+        const el = overlayRefs.current[idx];
+        if (!el) return;
+        const { opacity, translateY } = computeOverlayState(overlay, scrollPx, zoomStartPx);
+        el.style.opacity = String(opacity);
+        el.style.visibility = opacity <= 0.001 ? 'hidden' : 'visible';
+        el.style.transform = `translate3d(0, ${translateY.toFixed(2)}px, 0)`;
+      });
 
       // Fade the whole intro stage over the final 1 viewport height of the pin
       const section = sectionRef.current;
@@ -450,6 +658,65 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({
     };
   }, [activeIndex, scheduleFrameUpdate, syncLayerVisibility]);
 
+  // One-time GSAP centre-outwards letter entrance + subtitle fade-in (disabled under reduced motion)
+  useGSAP(
+    () => {
+      if (prefersReducedMotion || hasPlayedTitleIntroRef.current) return;
+
+      const letters = titleLetterRefs.current.filter(
+        (el): el is HTMLSpanElement => el !== null
+      );
+      if (letters.length === 0) return;
+
+      const center = (letters.length - 1) / 2;
+      const tl = gsap.timeline({
+        onComplete: () => {
+          hasPlayedTitleIntroRef.current = true;
+        },
+      });
+
+      letters.forEach((letter, idx) => {
+        const offsetFromCenter = idx - center;
+        const dist = Math.abs(offsetFromCenter);
+        const fromX = offsetFromCenter * 26;
+        const fromY = 42 + dist * 6;
+
+        tl.fromTo(
+          letter,
+          {
+            x: fromX,
+            y: fromY,
+            scale: 1.28,
+            opacity: 0,
+            filter: 'blur(12px)',
+          },
+          {
+            x: 0,
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            filter: 'blur(0px)',
+            duration: 0.95,
+            ease: 'power4.out',
+            clearProps: 'filter',
+          },
+          dist * 0.09
+        );
+      });
+
+      const subtitle = idleSubtitleRef.current;
+      if (subtitle) {
+        tl.fromTo(
+          subtitle,
+          { opacity: 0, y: 10 },
+          { opacity: 1, y: 0, duration: 0.65, ease: 'power3.out' },
+          1.25
+        );
+      }
+    },
+    { scope: sectionRef, dependencies: [prefersReducedMotion] }
+  );
+
   // GSAP ScrollTrigger pinning + scrub: 0.5 via @gsap/react (auto-cleans up on unmount)
   useGSAP(
     () => {
@@ -493,6 +760,24 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({
           clip6Video.style.transform = '';
           clip6Video.style.transformOrigin = '';
         }
+        overlayRefs.current.forEach((el, idx) => {
+          if (!el) return;
+          const isInitial = Boolean(SCENE_OVERLAYS[idx]?.startsVisible);
+          el.style.opacity = isInitial ? '1' : '0';
+          el.style.visibility = isInitial ? 'visible' : 'hidden';
+          el.style.transform = 'translate3d(0, 0, 0)';
+        });
+        const idleTitleWrap = idleTitleWrapRef.current;
+        if (idleTitleWrap) {
+          idleTitleWrap.style.opacity = '1';
+          idleTitleWrap.style.visibility = 'visible';
+          idleTitleWrap.style.transform = 'translate3d(0, 0, 0)';
+        }
+        const cutout = cutoutRef.current;
+        if (cutout) {
+          cutout.style.opacity = '1';
+          cutout.style.visibility = 'visible';
+        }
       };
     },
     { scope: sectionRef, dependencies: [prefersReducedMotion], revertOnUpdate: true }
@@ -510,6 +795,7 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({
   if (prefersReducedMotion) {
     return (
       <section
+        ref={sectionRef}
         aria-label="Cinematic introduction (reduced motion)"
         className="relative z-[60] h-dvh w-full overflow-hidden bg-black text-white"
       >
@@ -521,7 +807,44 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({
           disablePictureInPicture
           disableRemotePlayback
           aria-hidden="true"
-          className="absolute inset-0 h-full w-full object-cover opacity-80"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-80"
+        />
+        {/* Static idle title behind mountain summit cutout (reduced motion) */}
+        <div
+          ref={idleTitlePosRef}
+          style={{ top: SUMMIT_TOP_CSS }}
+          className="pointer-events-none absolute inset-x-0 z-[10] flex -translate-y-full flex-col items-center px-3 select-none sm:px-0"
+        >
+          <p
+            style={{ textShadow: IDLE_SUBTITLE_TEXT_SHADOW }}
+            className="mb-3 text-center font-sans text-[14px] font-semibold uppercase tracking-[0.35em] text-white/90 sm:mb-4 sm:text-[16px] md:text-[18px]"
+          >
+            {IDLE_SUBTITLE_TEXT}
+          </p>
+          <p
+            aria-label={IDLE_TITLE_TEXT}
+            style={{ filter: IDLE_TITLE_DROP_SHADOW }}
+            className={`${anton.className} flex w-full flex-col items-center whitespace-nowrap text-[clamp(4.2rem,28vw,9.5rem)] uppercase leading-[0.92] tracking-[0.01em] sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-baseline sm:text-[clamp(4.2rem,15.8vw,19rem)]`}
+          >
+            <span className="bg-gradient-to-b from-white to-[#d2e1ff] bg-clip-text text-transparent sm:justify-self-end sm:mr-[-0.01em]">
+              ADITYA
+            </span>
+            <span aria-hidden="true" className="hidden sm:inline-block sm:w-[0.2em]" />
+            <span
+              ref={lowerLineRef}
+              className="bg-gradient-to-b from-white to-[#d2e1ff] bg-clip-text text-transparent sm:justify-self-start"
+            >
+              KARKI
+            </span>
+          </p>
+        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={FISHTAIL_CUTOUT_SRC}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          className="pointer-events-none absolute inset-0 z-[20] h-full w-full select-none object-cover object-center"
         />
         <div className="relative z-50 flex h-full w-full flex-col items-center justify-end bg-gradient-to-t from-black/80 via-black/20 to-transparent p-8 pb-16 text-center">
           <p className="mb-4 text-sm text-slate-200">
@@ -573,8 +896,8 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({
             aria-hidden="true"
             className={
               isLast
-                ? 'pointer-events-none absolute inset-0 h-full w-full object-cover will-change-transform'
-                : 'pointer-events-none absolute inset-0 h-full w-full object-cover'
+                ? 'pointer-events-none absolute inset-0 h-full w-full object-cover object-center will-change-transform'
+                : 'pointer-events-none absolute inset-0 h-full w-full object-cover object-center'
             }
           />
         );
@@ -598,8 +921,116 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({
         disablePictureInPicture
         disableRemotePlayback
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-300"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-300"
       />
+
+      {/* Idle screen title ("ADITYA KARKI"), sandwiched between clip00 and mountain cutout */}
+      <div
+        ref={idleTitlePosRef}
+        style={{ top: SUMMIT_TOP_CSS }}
+        className="pointer-events-none absolute inset-x-0 z-[10] flex -translate-y-full justify-center px-3 select-none sm:px-0"
+      >
+        <div
+          ref={idleTitleWrapRef}
+          className="flex w-full flex-col items-center will-change-[opacity,transform]"
+        >
+          <p
+            ref={idleSubtitleRef}
+            style={{ textShadow: IDLE_SUBTITLE_TEXT_SHADOW }}
+            className="mb-3 text-center font-sans text-[14px] font-semibold uppercase tracking-[0.35em] text-white/90 sm:mb-4 sm:text-[16px] md:text-[18px]"
+          >
+            {IDLE_SUBTITLE_TEXT}
+          </p>
+          <p
+            aria-label={IDLE_TITLE_TEXT}
+            style={{ filter: IDLE_TITLE_DROP_SHADOW }}
+            className={`${anton.className} flex w-full flex-col items-center whitespace-nowrap text-[clamp(4.2rem,28vw,9.5rem)] uppercase leading-[0.92] tracking-[0.01em] sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-baseline sm:text-[clamp(4.2rem,15.8vw,19rem)]`}
+          >
+            <span className="sm:justify-self-end sm:mr-[-0.01em]">
+              {IDLE_TITLE_LEFT.map((char, idx) => (
+                <span
+                  key={`left-${char}-${idx}`}
+                  ref={(el) => {
+                    titleLetterRefs.current[idx] = el;
+                  }}
+                  aria-hidden="true"
+                  className="inline-block bg-gradient-to-b from-white to-[#d2e1ff] bg-clip-text text-transparent will-change-[transform,opacity,filter]"
+                >
+                  {char}
+                </span>
+              ))}
+            </span>
+            <span aria-hidden="true" className="hidden sm:inline-block sm:w-[0.2em]" />
+            <span ref={lowerLineRef} className="sm:justify-self-start">
+              {IDLE_TITLE_RIGHT.map((char, idx) => (
+                <span
+                  key={`right-${char}-${idx}`}
+                  ref={(el) => {
+                    titleLetterRefs.current[IDLE_TITLE_LEFT.length + idx] = el;
+                  }}
+                  aria-hidden="true"
+                  className="inline-block bg-gradient-to-b from-white to-[#d2e1ff] bg-clip-text text-transparent will-change-[transform,opacity,filter]"
+                >
+                  {char}
+                </span>
+              ))}
+            </span>
+          </p>
+        </div>
+      </div>
+
+      {/* Foreground mountain summit cutout aligned 1:1 with the video frame */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        ref={cutoutRef}
+        src={FISHTAIL_CUTOUT_SRC}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className="pointer-events-none absolute inset-0 z-[20] h-full w-full select-none object-cover object-center will-change-[opacity]"
+      />
+
+      {/* Scroll-driven scene text overlays */}
+      <div className="pointer-events-none absolute inset-x-6 bottom-24 z-40 select-none sm:inset-x-10 sm:bottom-28">
+        <div className="relative max-w-xl">
+          {SCENE_OVERLAYS.map((overlay, idx) => {
+            const isInitial = Boolean(overlay.startsVisible);
+            return (
+              <div
+                key={overlay.id}
+                ref={(el) => {
+                  overlayRefs.current[idx] = el;
+                  if (el && !el.dataset.overlayInit) {
+                    el.dataset.overlayInit = '1';
+                    el.style.opacity = isInitial ? '1' : '0';
+                    el.style.visibility = isInitial ? 'visible' : 'hidden';
+                    el.style.transform = isInitial
+                      ? 'translate3d(0, 0, 0)'
+                      : 'translate3d(0, 12px, 0)';
+                  }
+                }}
+                style={{ textShadow: OVERLAY_TEXT_SHADOW }}
+                className="absolute bottom-0 left-0 right-0 will-change-[opacity,transform]"
+              >
+                {overlay.secondary ? (
+                  <>
+                    <p className="font-sans text-3xl font-semibold leading-[1.08] tracking-tight text-white sm:text-5xl md:text-6xl">
+                      {overlay.primary}
+                    </p>
+                    <p className="mt-2 font-sans text-base font-normal tracking-wide text-white/90 sm:text-xl md:text-2xl">
+                      {overlay.secondary}
+                    </p>
+                  </>
+                ) : (
+                  <p className="font-sans text-2xl font-medium leading-[1.15] tracking-tight text-white sm:text-4xl md:text-5xl">
+                    {overlay.primary}
+                  </p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
 
       {/* Skip intro button */}
       <div className="pointer-events-none absolute inset-x-0 bottom-8 z-50 flex items-center justify-between px-6 sm:px-10">
