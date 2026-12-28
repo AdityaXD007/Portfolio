@@ -5,69 +5,75 @@ import { motion } from 'framer-motion';
 
 const skillCategories = [
   {
-    title: "Frontend",
-    skills: ["React", "ReactNative", "TypeScript",]
+    title: 'Frontend',
+    skills: ['React', 'Next.js', 'TypeScript'],
   },
   {
-    title: "Backend",
-    skills: ["Django", "Django REST Framework", "Flutter"]
+    title: 'Mobile',
+    skills: ['Flutter', 'React Native'],
   },
   {
-    title: "Database",
-    skills: ["PostgreSQL", "SQLite", "MongoDB"]
+    title: 'Backend',
+    skills: ['Django', 'Django REST Framework'],
   },
   {
-    title: "Tools & DevOps",
-    skills: ["Git", "Docker", "Postman","Linux", "AWS (Basic)", "Firebase"]
-  }
+    title: 'Database',
+    skills: ['PostgreSQL', 'SQLite', 'MongoDB'],
+  },
+  {
+    title: 'Tools & DevOps',
+    skills: ['Git', 'Docker', 'Postman', 'Linux', 'AWS (Basic)', 'Firebase'],
+  },
 ];
 
 const Skills: React.FC = () => {
   return (
-    <section id="skills" className="py-24 px-6">
+    <section id="skills" className="pt-12 pb-24 px-6">
       <div className="max-w-7xl mx-auto">
-        <div className="text-center mb-16">
-          <motion.h2 
-            initial={{ opacity: 0, y: 20 }}
+        <div className="mb-10">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C9752B] mb-2">
+            Skills
+          </p>
+          <motion.h2
+            initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="text-4xl font-bold mb-4"
+            className="font-heading font-normal text-3xl sm:text-4xl uppercase tracking-[0.02em] text-[#10263A] mb-2"
           >
-            Technical <span className="text-emerald-500">Arsenal</span>
+            Technical Stack
           </motion.h2>
-          <motion.p 
-            initial={{ opacity: 0, y: 20 }}
+          <motion.p
+            initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ delay: 0.1 }}
-            className="text-slate-400 max-w-2xl mx-auto"
+            transition={{ delay: 0.08 }}
+            className="text-[#56697A] max-w-2xl"
           >
-            A comprehensive set of tools and technologies I use to bring complex ideas to life.
+            Tools and technologies I use to design, build, and ship web and mobile
+            applications.
           </motion.p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
           {skillCategories.map((category, idx) => (
             <motion.div
-              key={idx}
-              initial={{ opacity: 0, y: 30 }}
+              key={category.title}
+              initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ delay: idx * 0.1 }}
-              className="glass-card p-8 rounded-2xl border border-white/5 relative group"
+              transition={{ delay: idx * 0.05 }}
+              className="bg-white border border-[#D5DEDC] p-6 rounded-xl"
             >
-              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-indigo-500/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-              
-              <h3 className="text-xl font-bold mb-6 text-white flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-indigo-500" />
+              <h3 className="font-heading font-normal text-lg uppercase tracking-[0.03em] mb-4 text-[#10263A] flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#C9752B]" aria-hidden="true" />
                 {category.title}
               </h3>
-              
+
               <div className="flex flex-wrap gap-2">
-                {category.skills.map((skill, sIdx) => (
-                  <span 
-                    key={sIdx}
-                    className="px-3 py-1.5 rounded-lg bg-slate-800/50 border border-white/5 text-sm text-slate-300 font-medium hover:border-indigo-500/40 hover:text-indigo-400 transition-all cursor-default"
+                {category.skills.map((skill) => (
+                  <span
+                    key={skill}
+                    className="px-2.5 py-1 rounded bg-[#F4F6F5] border border-[#D5DEDC] text-xs text-[#10263A] font-medium"
                   >
                     {skill}
                   </span>
@@ -77,29 +83,30 @@ const Skills: React.FC = () => {
           ))}
         </div>
 
-        {/* Learning Status / Focus */}
-        <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.4 }}
-            className="mt-16 p-8 rounded-2xl bg-indigo-500/5 border border-indigo-500/10 flex flex-col md:flex-row items-center justify-between gap-8"
+        {/* Current Focus */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ delay: 0.15 }}
+          className="mt-8 p-6 sm:p-7 rounded-xl bg-white border border-[#D5DEDC] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
         >
-            <div className="flex flex-col gap-2">
-                <h4 className="text-xl font-bold text-white">Current Focus & Learning</h4>
-                <p className="text-slate-400">Deepening my knowledge in Microservices architecture and Kubernetes.</p>
-            </div>
-            <div className="flex gap-4">
-                <div className="w-12 h-12 rounded-full bg-slate-900 border border-white/5 flex items-center justify-center animate-bounce">
-                    🚀
-                </div>
-                <div className="w-12 h-12 rounded-full bg-slate-900 border border-white/5 flex items-center justify-center animate-bounce delay-100">
-                    ☁️
-                </div>
-                <div className="w-12 h-12 rounded-full bg-slate-900 border border-white/5 flex items-center justify-center animate-bounce delay-200">
-                    🛠️
-                </div>
-            </div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C9752B] mb-1">
+              Current Focus
+            </p>
+            <p className="text-sm sm:text-base text-[#10263A]">
+              Deepening my knowledge in microservices architecture and Kubernetes.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <span className="px-3 py-1 rounded bg-[#F4F6F5] border border-[#D5DEDC] text-xs font-medium text-[#56697A]">
+              Microservices
+            </span>
+            <span className="px-3 py-1 rounded bg-[#F4F6F5] border border-[#D5DEDC] text-xs font-medium text-[#56697A]">
+              Kubernetes
+            </span>
+          </div>
         </motion.div>
       </div>
     </section>

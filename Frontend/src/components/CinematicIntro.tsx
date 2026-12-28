@@ -26,7 +26,7 @@ export interface IntroClip {
 }
 
 /**
- * Full journey sequence durations (seconds): 8, 8, 4, 4, 11, 15.
+ * Full journey sequence durations (seconds): 8, 8, 8.
  */
 const IDLE_CLIP_SRC = '/videos/web/clip00.mp4';
 const FISHTAIL_CUTOUT_SRC = '/images/fishtail-cutout.png';
@@ -46,19 +46,16 @@ const IDLE_SUBTITLE_TEXT_SHADOW = '0 2px 12px rgba(8, 18, 42, 0.35)';
 const INTRO_CLIPS: readonly IntroClip[] = [
   { id: 'clip1', src: '/videos/web/clip1.mp4', duration: 8, label: 'Machhapuchhre' },
   { id: 'clip2', src: '/videos/web/clip2.mp4', duration: 8, label: 'Down through clouds' },
-  { id: 'clip3', src: '/videos/web/clip3.mp4', duration: 4, label: 'Pokhara street' },
-  { id: 'clip4', src: '/videos/web/clip4.mp4', duration: 4, label: 'House exterior' },
-  { id: 'clip5', src: '/videos/web/clip5.mp4', duration: 11, label: 'Third-floor window' },
-  { id: 'clip6', src: '/videos/web/clip6.mp4', duration: 15, label: 'Into laptop screen' },
+  { id: 'clip3', src: '/videos/web/clip3.mp4', duration: 8, label: 'Phewa Lake' },
 ];
 
 const PX_PER_SECOND = 280;
 const TOTAL_CONFIG_DURATION = INTRO_CLIPS.reduce((sum, clip) => sum + clip.duration, 0);
-const TOTAL_SCROLL_DISTANCE = Math.round(TOTAL_CONFIG_DURATION * PX_PER_SECOND);
+export const INTRO_SCROLL_DISTANCE = Math.round(TOTAL_CONFIG_DURATION * PX_PER_SECOND);
 const LAST_CLIP_INDEX = INTRO_CLIPS.length - 1;
-const ZOOM_VIEWPORT_MULTIPLIER = 1.5;
-const FADE_VIEWPORT_MULTIPLIER = 1;
-const MAX_CLIP6_SCALE = 1.9;
+const RIPPLE_START_LOCAL_PROGRESS = 0.8;
+const RIPPLE_TO_SOLID_END = 0.6;
+const RIPPLE_FILTER_ID = 'cinematic-lake-ripple';
 
 interface ClipSegment extends IntroClip {
   index: number;
@@ -86,7 +83,6 @@ interface SceneOverlay {
   fadeInEnd: number;
   fadeOutStart: number;
   fadeOutEnd: number;
-  beforeZoom?: boolean;
 }
 
 const SCENE_OVERLAYS: readonly SceneOverlay[] = [
@@ -103,38 +99,10 @@ const SCENE_OVERLAYS: readonly SceneOverlay[] = [
     id: 'overlay-clip3',
     primary: 'Pokhara, Nepal',
     clipIndex: 2,
-    fadeInStart: 0.12,
-    fadeInEnd: 0.32,
-    fadeOutStart: 0.68,
-    fadeOutEnd: 0.88,
-  },
-  {
-    id: 'overlay-clip4',
-    primary: 'Where I build things',
-    clipIndex: 3,
-    fadeInStart: 0.12,
-    fadeInEnd: 0.32,
-    fadeOutStart: 0.68,
-    fadeOutEnd: 0.88,
-  },
-  {
-    id: 'overlay-clip5',
-    primary: 'Come on in',
-    clipIndex: 4,
-    fadeInStart: 0.12,
-    fadeInEnd: 0.28,
-    fadeOutStart: 0.72,
-    fadeOutEnd: 0.88,
-  },
-  {
-    id: 'overlay-clip6',
-    primary: 'Let me show you my work',
-    clipIndex: 5,
     fadeInStart: 0.1,
     fadeInEnd: 0.28,
-    fadeOutStart: 0.72,
-    fadeOutEnd: 0.92,
-    beforeZoom: true,
+    fadeOutStart: 0.58,
+    fadeOutEnd: 0.76,
   },
 ];
 
@@ -148,12 +116,11 @@ function smoothstep(t: number): number {
 
 function computeOverlayState(
   overlay: SceneOverlay,
-  scrollPx: number,
-  zoomStartPx: number
+  scrollPx: number
 ): { opacity: number; translateY: number } {
   const seg = CLIP_SEGMENTS[overlay.clipIndex];
-  const segStartPx = seg.start * TOTAL_SCROLL_DISTANCE;
-  const segEndPx = overlay.beforeZoom ? zoomStartPx : seg.end * TOTAL_SCROLL_DISTANCE;
+  const segStartPx = seg.start * INTRO_SCROLL_DISTANCE;
+  const segEndPx = seg.end * INTRO_SCROLL_DISTANCE;
   const spanPx = segEndPx - segStartPx;
 
   if (spanPx <= 1) {
@@ -219,12 +186,22 @@ function getSegmentAtProgress(progress: number): { index: number; localProgress:
 export interface CinematicIntroProps {
   /** Element ID to scroll to when "Skip intro" is clicked */
   skipTargetId?: string;
+  /** Called once when the user finishes or skips the intro */
+  onComplete?: () => void;
 }
 
 export const CinematicIntro: React.FC<CinematicIntroProps> = ({
   skipTargetId = 'intro-end',
+  onComplete,
 }) => {
   const sectionRef = useRef<HTMLElement>(null);
+  const skipAnchorRef = useRef<HTMLDivElement | null>(null);
+  const videoStageRef = useRef<HTMLDivElement | null>(null);
+  const veilRef = useRef<HTMLDivElement | null>(null);
+  const controlsRef = useRef<HTMLDivElement | null>(null);
+  const turbulenceRef = useRef<SVGFETurbulenceElement | null>(null);
+  const displacementRef = useRef<SVGFEDisplacementMapElement | null>(null);
+  const blurRef = useRef<SVGFEGaussianBlurElement | null>(null);
   const idleVideoRef = useRef<HTMLVideoElement | null>(null);
   const idleTitlePosRef = useRef<HTMLDivElement | null>(null);
   const idleTitleWrapRef = useRef<HTMLDivElement | null>(null);
@@ -236,6 +213,7 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({
   const overlayRefs = useRef<(HTMLDivElement | null)[]>([]);
   const realDurationsRef = useRef<number[]>(INTRO_CLIPS.map((c) => c.duration));
   const hasPlayedTitleIntroRef = useRef<boolean>(false);
+  const hasCompletedRef = useRef<boolean>(false);
 
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(false);
@@ -340,17 +318,13 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({
   );
 
   // Seek active video to the exact target frame for current scrubbed progress,
-  // and apply clip6 zoom + end-of-pin stage fade
+  // and scrub the water-ripple dissolve over the last 20% of clip3
   const applyProgressToVideos = useCallback(
     (progress: number) => {
       const vh = typeof window !== 'undefined' && window.innerHeight > 0 ? window.innerHeight : 900;
-      const zoomDistance = vh * ZOOM_VIEWPORT_MULTIPLIER;
-      const fadeDistance = vh * FADE_VIEWPORT_MULTIPLIER;
-      const totalDistance = TOTAL_SCROLL_DISTANCE + fadeDistance;
-      const scrollPx = Math.max(0, Math.min(totalDistance, progress * totalDistance));
-
-      const videoProgress = Math.max(0, Math.min(1, scrollPx / TOTAL_SCROLL_DISTANCE));
-      const { index, localProgress } = getSegmentAtProgress(videoProgress);
+      const clampedProgress = Math.max(0, Math.min(1, progress));
+      const scrollPx = clampedProgress * INTRO_SCROLL_DISTANCE;
+      const { index, localProgress } = getSegmentAtProgress(clampedProgress);
 
       if (index !== activeIndexRef.current) {
         activeIndexRef.current = index;
@@ -369,18 +343,6 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({
         const targetTime = Math.max(0, Math.min(maxTime, localProgress * realDuration));
 
         safeSeek(video, targetTime, SEEK_EPSILON);
-      }
-
-      // Zoom clip6 from scale 1 to MAX_CLIP6_SCALE over the last 1.5 viewport heights of clip6
-      const clip6StartPx = CLIP_SEGMENTS[LAST_CLIP_INDEX].start * TOTAL_SCROLL_DISTANCE;
-      const zoomStartPx = Math.max(clip6StartPx, TOTAL_SCROLL_DISTANCE - zoomDistance);
-      const clip6Video = videoRefs.current[LAST_CLIP_INDEX];
-      if (clip6Video) {
-        const zoomSpan = Math.max(1, TOTAL_SCROLL_DISTANCE - zoomStartPx);
-        const zoomProgress = Math.max(0, Math.min(1, (scrollPx - zoomStartPx) / zoomSpan));
-        const scale = 1 + (MAX_CLIP6_SCALE - 1) * zoomProgress;
-        clip6Video.style.transformOrigin = '51% 50%';
-        clip6Video.style.transform = `scale(${scale})`;
       }
 
       // Sink the idle title behind the mountain and fade it out together with the cutout
@@ -402,31 +364,94 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({
         cutout.style.visibility = idleExitVisibility;
       }
 
-      // Update scroll-driven scene text overlays (none visible during final zoom/fade)
+      // Update scroll-driven scene text overlays (none visible during the water-ripple dissolve)
       SCENE_OVERLAYS.forEach((overlay, idx) => {
         const el = overlayRefs.current[idx];
         if (!el) return;
-        const { opacity, translateY } = computeOverlayState(overlay, scrollPx, zoomStartPx);
+        const { opacity, translateY } = computeOverlayState(overlay, scrollPx);
         el.style.opacity = String(opacity);
         el.style.visibility = opacity <= 0.001 ? 'hidden' : 'visible';
         el.style.transform = `translate3d(0, ${translateY.toFixed(2)}px, 0)`;
       });
 
-      // Fade the whole intro stage over the final 1 viewport height of the pin
+      // Two-stage transition over the last 20% of clip3:
+      // 1) Ripple the lake into a solid #F4F6F5 veil (0 -> RIPPLE_TO_SOLID_END)
+      // 2) With the video hidden, fade out the solid #F4F6F5 veil to reveal the hero (RIPPLE_TO_SOLID_END -> 1)
+      const rippleProgress =
+        index === LAST_CLIP_INDEX
+          ? Math.max(
+              0,
+              Math.min(
+                1,
+                (localProgress - RIPPLE_START_LOCAL_PROGRESS) / (1 - RIPPLE_START_LOCAL_PROGRESS)
+              )
+            )
+          : 0;
+
+      const phaseA = Math.max(0, Math.min(1, rippleProgress / RIPPLE_TO_SOLID_END));
+      const phaseB = Math.max(
+        0,
+        Math.min(1, (rippleProgress - RIPPLE_TO_SOLID_END) / (1 - RIPPLE_TO_SOLID_END))
+      );
+
+      const stageOpacity = rippleProgress >= RIPPLE_TO_SOLID_END ? 0 : 1;
+      const veilOpacity =
+        rippleProgress <= 0
+          ? 0
+          : rippleProgress < RIPPLE_TO_SOLID_END
+            ? smoothstep((phaseA - 0.1) / 0.9)
+            : 1 - smoothstep(phaseB);
+
+      const videoStage = videoStageRef.current;
+      if (videoStage) {
+        if (rippleProgress > 0.001 && rippleProgress < RIPPLE_TO_SOLID_END) {
+          const easedRipple = smoothstep(phaseA);
+          const freqX = (0.01 + phaseA * 0.008).toFixed(4);
+          const freqY = (0.038 + phaseA * 0.028).toFixed(4);
+          const dispScale = (easedRipple * 52).toFixed(2);
+          const blurStd = (smoothstep((phaseA - 0.15) / 0.85) * 10).toFixed(2);
+          const overscale = (1 + easedRipple * 0.06).toFixed(4);
+
+          turbulenceRef.current?.setAttribute('baseFrequency', `${freqX} ${freqY}`);
+          displacementRef.current?.setAttribute('scale', dispScale);
+          blurRef.current?.setAttribute('stdDeviation', blurStd);
+
+          videoStage.style.filter = `url(#${RIPPLE_FILTER_ID})`;
+          videoStage.style.transform = `scale(${overscale})`;
+        } else {
+          videoStage.style.filter = '';
+          videoStage.style.transform = '';
+        }
+        videoStage.style.opacity = String(stageOpacity);
+      }
+
+      const veil = veilRef.current;
+      if (veil) {
+        veil.style.opacity = String(veilOpacity);
+        veil.style.visibility = veilOpacity <= 0.001 ? 'hidden' : 'visible';
+      }
+
+      const controls = controlsRef.current;
+      if (controls) {
+        const controlsOpacity = 1 - smoothstep(rippleProgress / 0.25);
+        controls.style.opacity = String(controlsOpacity);
+        controls.style.visibility = controlsOpacity <= 0.001 ? 'hidden' : 'visible';
+      }
+
       const section = sectionRef.current;
       if (section) {
-        const fadeProgress = Math.max(
-          0,
-          Math.min(1, (scrollPx - TOTAL_SCROLL_DISTANCE) / Math.max(1, fadeDistance))
-        );
-        const stageOpacity = 1 - fadeProgress;
-        section.style.opacity = String(stageOpacity);
-        section.style.visibility = stageOpacity <= 0.001 ? 'hidden' : 'visible';
+        const hidden = stageOpacity <= 0.001 && veilOpacity <= 0.001;
+        section.style.visibility = hidden ? 'hidden' : 'visible';
+        section.style.pointerEvents = hidden ? 'none' : 'auto';
+        if (hidden && !hasCompletedRef.current) {
+          hasCompletedRef.current = true;
+          onComplete?.();
+        }
       }
 
       syncLayerVisibility(index);
     },
-    [syncLayerVisibility]
+    [syncLayerVisibility, onComplete]
   );
 
   // Schedule frame update via RAF so multiple ScrollTrigger ticks coalesce cleanly
@@ -616,13 +641,7 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({
             syncLayerVisibility(activeIndexRef.current, true);
           }
           // Ensure final resting frame matches latest desired progress after a fast scrub
-          const vh =
-            typeof window !== 'undefined' && window.innerHeight > 0 ? window.innerHeight : 900;
-          const totalDistance = TOTAL_SCROLL_DISTANCE + vh * FADE_VIEWPORT_MULTIPLIER;
-          const videoProgress = Math.max(
-            0,
-            Math.min(1, (desiredProgressRef.current * totalDistance) / TOTAL_SCROLL_DISTANCE)
-          );
+          const videoProgress = Math.max(0, Math.min(1, desiredProgressRef.current));
           const { index, localProgress } = getSegmentAtProgress(videoProgress);
           if (index === idx) {
             const realDuration =
@@ -717,7 +736,7 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({
     { scope: sectionRef, dependencies: [prefersReducedMotion] }
   );
 
-  // GSAP ScrollTrigger pinning + scrub: 0.5 via @gsap/react (auto-cleans up on unmount)
+  // GSAP ScrollTrigger scrub over INTRO_SCROLL_DISTANCE (fixed stage dissolves over sticky portfolio)
   useGSAP(
     () => {
       if (prefersReducedMotion || !sectionRef.current) return;
@@ -728,12 +747,9 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({
         progress: 1,
         ease: 'none',
         scrollTrigger: {
-          trigger: sectionRef.current,
-          start: 'top top',
-          end: () => `+=${TOTAL_SCROLL_DISTANCE + Math.round(window.innerHeight * FADE_VIEWPORT_MULTIPLIER)}`,
-          pin: true,
+          start: 0,
+          end: INTRO_SCROLL_DISTANCE,
           scrub: true,
-          anticipatePin: 1,
           invalidateOnRefresh: true,
           onUpdate: (self) => {
             if (self.progress > 0 && window.scrollY > 0) {
@@ -752,13 +768,24 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({
       return () => {
         const section = sectionRef.current;
         if (section) {
-          section.style.opacity = '';
           section.style.visibility = '';
+          section.style.pointerEvents = '';
         }
-        const clip6Video = videoRefs.current[LAST_CLIP_INDEX];
-        if (clip6Video) {
-          clip6Video.style.transform = '';
-          clip6Video.style.transformOrigin = '';
+        const videoStage = videoStageRef.current;
+        if (videoStage) {
+          videoStage.style.filter = '';
+          videoStage.style.transform = '';
+          videoStage.style.opacity = '1';
+        }
+        const veil = veilRef.current;
+        if (veil) {
+          veil.style.opacity = '0';
+          veil.style.visibility = 'hidden';
+        }
+        const controls = controlsRef.current;
+        if (controls) {
+          controls.style.opacity = '1';
+          controls.style.visibility = 'visible';
         }
         overlayRefs.current.forEach((el, idx) => {
           if (!el) return;
@@ -785,6 +812,14 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({
 
   const handleSkipIntro = () => {
     completeExitIdle();
+    if (!hasCompletedRef.current) {
+      hasCompletedRef.current = true;
+      onComplete?.();
+    }
+    if (!prefersReducedMotion && skipAnchorRef.current) {
+      scrollToTarget(skipAnchorRef.current, false);
+      return;
+    }
     const target = document.getElementById(skipTargetId);
     if (target) {
       scrollToTarget(target, prefersReducedMotion);
@@ -863,66 +898,114 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({
   }
 
   return (
-    <section
-      ref={sectionRef}
-      aria-label="Scroll-controlled cinematic introduction"
-      className="relative z-[60] h-dvh w-full overflow-hidden bg-black text-white"
-    >
-      {/* Stacked full-screen video layers (prev / current / next loaded) */}
-      {INTRO_CLIPS.map((clip, idx) => {
-        const isFirst = idx === 0;
-        const isLast = idx === LAST_CLIP_INDEX;
-        const inWindow = Math.abs(idx - activeIndex) <= 1;
-        return (
+    <>
+      {/* Exact document scroll anchor at the end of the intro runway for "Skip intro" */}
+      <div
+        ref={skipAnchorRef}
+        aria-hidden="true"
+        style={{ top: INTRO_SCROLL_DISTANCE }}
+        className="pointer-events-none absolute left-0 h-px w-px"
+      />
+
+      <section
+        ref={sectionRef}
+        aria-label="Scroll-controlled cinematic introduction"
+        className="fixed inset-0 z-[60] h-dvh w-full overflow-hidden bg-transparent text-white"
+      >
+        {/* SVG water-ripple displacement + soften filter scrubbed over the last 20% of clip3 */}
+        <svg aria-hidden="true" className="pointer-events-none absolute h-0 w-0 overflow-hidden">
+          <defs>
+            <filter
+              id={RIPPLE_FILTER_ID}
+              x="-10%"
+              y="-10%"
+              width="120%"
+              height="120%"
+              colorInterpolationFilters="sRGB"
+            >
+              <feTurbulence
+                ref={turbulenceRef}
+                type="fractalNoise"
+                baseFrequency="0.01 0.038"
+                numOctaves={2}
+                seed={3}
+                result="noise"
+              />
+              <feDisplacementMap
+                ref={displacementRef}
+                in="SourceGraphic"
+                in2="noise"
+                scale={0}
+                xChannelSelector="R"
+                yChannelSelector="G"
+                result="rippled"
+              />
+              <feGaussianBlur ref={blurRef} in="rippled" stdDeviation={0} />
+            </filter>
+          </defs>
+        </svg>
+
+        {/* Full-screen video stage (distorts & dissolves cleanly into the portfolio underneath) */}
+        <div
+          ref={videoStageRef}
+          className="pointer-events-none absolute inset-0 bg-black will-change-[opacity,transform,filter]"
+        >
+          {/* Stacked full-screen video layers (prev / current / next loaded) */}
+          {INTRO_CLIPS.map((clip, idx) => {
+            const isFirst = idx === 0;
+            const inWindow = Math.abs(idx - activeIndex) <= 1;
+            return (
+              <video
+                key={clip.id}
+                ref={(el) => {
+                  videoRefs.current[idx] = el;
+                  if (el && !el.dataset.layerInit) {
+                    el.dataset.layerInit = '1';
+                    el.style.opacity = isFirst ? '1' : '0';
+                    el.style.zIndex = isFirst ? '2' : '0';
+                  }
+                }}
+                src={inWindow ? clip.src : undefined}
+                muted
+                playsInline
+                preload={inWindow ? 'auto' : 'none'}
+                disablePictureInPicture
+                disableRemotePlayback
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+              />
+            );
+          })}
+
+          {/* Idle loop layer (clip00) with 0.3s crossfade over clip1 */}
           <video
-            key={clip.id}
             ref={(el) => {
-              videoRefs.current[idx] = el;
+              idleVideoRef.current = el;
               if (el && !el.dataset.layerInit) {
                 el.dataset.layerInit = '1';
-                el.style.opacity = isFirst ? '1' : '0';
-                el.style.zIndex = isFirst ? '2' : '0';
-                if (isLast) {
-                  el.style.transformOrigin = '51% 50%';
-                }
+                el.style.opacity = '0';
+                el.style.zIndex = '3';
               }
             }}
-            src={inWindow ? clip.src : undefined}
+            src={IDLE_CLIP_SRC}
             muted
             playsInline
-            preload={inWindow ? 'auto' : 'none'}
+            loop
+            preload="auto"
             disablePictureInPicture
             disableRemotePlayback
             aria-hidden="true"
-            className={
-              isLast
-                ? 'pointer-events-none absolute inset-0 h-full w-full object-cover object-center will-change-transform'
-                : 'pointer-events-none absolute inset-0 h-full w-full object-cover object-center'
-            }
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-300"
           />
-        );
-      })}
+        </div>
 
-      {/* Idle loop layer (clip00) with 0.3s crossfade over clip1 */}
-      <video
-        ref={(el) => {
-          idleVideoRef.current = el;
-          if (el && !el.dataset.layerInit) {
-            el.dataset.layerInit = '1';
-            el.style.opacity = '0';
-            el.style.zIndex = '3';
-          }
-        }}
-        src={IDLE_CLIP_SRC}
-        muted
-        playsInline
-        loop
-        preload="auto"
-        disablePictureInPicture
-        disableRemotePlayback
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-300"
-      />
+        {/* Solid #0E2A2F deep-water veil: lake ripples into solid water first, then fades out to reveal the hero */}
+        <div
+          ref={veilRef}
+          aria-hidden="true"
+          style={{ opacity: 0, visibility: 'hidden' }}
+          className="pointer-events-none absolute inset-0 z-[25] bg-[#0E2A2F] will-change-[opacity]"
+        />
 
       {/* Idle screen title ("ADITYA KARKI"), sandwiched between clip00 and mountain cutout */}
       <div
@@ -1033,7 +1116,10 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({
       </div>
 
       {/* Skip intro button */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-8 z-50 flex items-center justify-between px-6 sm:px-10">
+      <div
+        ref={controlsRef}
+        className="pointer-events-none absolute inset-x-0 bottom-8 z-50 flex items-center justify-between px-6 sm:px-10"
+      >
         <span className="rounded-full border border-white/15 bg-black/45 px-3.5 py-1.5 text-xs font-medium tracking-wide text-white/80 backdrop-blur-md">
           Scroll to explore
         </span>
@@ -1045,7 +1131,8 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({
           Skip intro
         </button>
       </div>
-    </section>
+      </section>
+    </>
   );
 };
 

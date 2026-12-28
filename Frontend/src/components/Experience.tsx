@@ -1,203 +1,247 @@
 'use client';
 
-import React, { useRef, useEffect } from 'react';
+import React from 'react';
 import { motion } from 'framer-motion';
-import { BookOpen, Briefcase, Calendar, GraduationCap } from 'lucide-react';
+import { Briefcase, Calendar, GraduationCap } from 'lucide-react';
 
-const timelineData = [
+interface TimelineItem {
+  type: 'experience' | 'education';
+  title: string;
+  organization: string;
+  date: string;
+  description: string;
+  skills: string[];
+}
+
+const experienceItems: TimelineItem[] = [
+  {
+    type: 'experience',
+    title: 'Full Stack Developer',
+    organization: 'Everest Technologies',
+    date: 'Present',
+    description:
+      'Developing full-stack web and mobile applications using Django, React, Next.js, Flutter, and React Native. Working across REST APIs, authentication, database integration, UI development, and real-world application workflows.',
+    skills: ['Django', 'React', 'Next.js', 'Flutter', 'React Native', 'REST API'],
+  },
+  {
+    type: 'experience',
+    title: 'Full Stack Django Developer (Intern)',
+    organization: 'Xdezo Technologies',
+    date: 'Completed',
+    description:
+      'Worked on developing end-to-end web applications using Django and React. Gained hands-on experience in backend APIs, authentication systems, and real-world project workflows.',
+    skills: ['Django', 'React', 'REST API', 'Full Stack'],
+  },
+];
+
+const educationItems: TimelineItem[] = [
   {
     type: 'education',
-    title: 'SEE (Class 10)',
-    organization: 'Vindhyaswori Adarsha Boarding School',
+    title: 'Bachelor in Information Technology (BIT)',
+    organization: 'Informatics College Pokhara',
     date: 'Completed',
-    description: 'Achieved a GPA of 3.75, building a strong academic foundation with a focus on discipline, consistency, and core subjects.',
-    skills: ['ACADEMICS', 'FOUNDATION', 'DISCIPLINE']
+    description:
+      "Completed a Bachelor's degree in Information Technology with a focus on software engineering, web and mobile development, databases, and system design. Built practical skills through academic projects and real-world application development.",
+    skills: ['Software Engineering', 'Full Stack', 'Project Development'],
   },
   {
     type: 'education',
     title: '+2 in Science',
     organization: 'Prativa Secondary School',
     date: 'Completed',
-    description: 'Graduated with a GPA of 3.30, gaining fundamental knowledge in science and analytical thinking, which sparked interest in technology and computing.',
-    skills: ['SCIENCE', 'ANALYTICAL THINKING', 'PROBLEM SOLVING']
+    description:
+      'Graduated with a GPA of 3.30, gaining foundational knowledge in science and analytical thinking, which sparked an interest in technology and computing.',
+    skills: ['Science', 'Analytical Thinking', 'Problem Solving'],
   },
   {
     type: 'education',
-    title: 'Bachelor in Information Technology (BIT)',
-    organization: 'Informatics College Pokhara',
+    title: 'SEE (Class 10)',
+    organization: 'Vindhyaswori Adarsha Boarding School',
     date: 'Completed',
-    description: 'Completed a Bachelor’s degree in Information Technology with a focus on software engineering, web and mobile development, databases, and system design. Developed practical skills through academic projects and real-world application development.',
-    skills: ['SOFTWARE ENGINEERING', 'FULL STACK', 'PROJECT DEVELOPMENT']
+    description:
+      'Achieved a GPA of 3.75, building a strong academic foundation with a focus on discipline, consistency, and core subjects.',
+    skills: ['Academics', 'Foundation', 'Discipline'],
   },
-  {
-    type: 'experience',
-    title: 'Full Stack Django Developer (Intern)',
-    organization: 'Xdezo Technologie',
-    date: 'Completed',
-    description: 'Worked on developing end-to-end web applications using Django and React. Gained hands-on experience in backend APIs, authentication systems, and real-world project workflows.',
-    skills: ['DJANGO', 'REACT', 'REST API', 'FULL STACK']
-  },
-  {
-    type: 'experience',
-    title: 'Full Stack Developer',
-    organization: 'Everest Technologies',
-    date: 'Working',
-    description: 'Worked on developing full-stack web and mobile applications using Django, React, Flutter, and React Native. Gained hands-on experience in REST APIs, authentication, database integration, UI development, and real-world application workflows.',
-    skills: ['DJANGO', 'REACT', 'NextJS', 'FLUTTER', 'REACT NATIVE', 'REST API']
-  }
+];
+
+const academicPrinciples = [
+  'Software Architecture',
+  'Database Optimization',
+  'Unit Testing',
+  'Agile Methodologies',
 ];
 
 const Experience: React.FC = () => {
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (el) {
-      const onWheel = (e: WheelEvent) => {
-        if (e.deltaY === 0) return;
-        e.preventDefault();
-        el.scrollTo({
-          left: el.scrollLeft + e.deltaY * 1.5,
-          behavior: 'auto'
-        });
-      };
-      el.addEventListener('wheel', onWheel, { passive: false });
-      return () => el.removeEventListener('wheel', onWheel);
-    }
-  }, []);
-
   return (
-    <section id="experience" className="py-10 px-6">
+    <section id="experience" className="py-24 px-6 border-t border-[#D5DEDC]">
       <div className="max-w-7xl mx-auto">
-        <div className="text-center mb-20">
+        <div className="mb-14">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C9752B] mb-2">
+            Background
+          </p>
           <motion.h2
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="text-4xl font-bold mb-4"
+            className="font-heading font-normal text-4xl sm:text-5xl uppercase tracking-[0.02em] text-[#10263A] mb-3"
           >
-            Journey & <span className="text-emerald-500">Milestones</span>
+            Experience &amp; Education
           </motion.h2>
           <motion.p
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ delay: 0.1 }}
-            className="text-slate-400 max-w-2xl mx-auto"
+            transition={{ delay: 0.08 }}
+            className="text-[#56697A] max-w-2xl"
           >
-            My academic foundation and hands-on experience in software development.
+            Hands-on software development experience alongside my academic foundation in
+            Pokhara.
           </motion.p>
         </div>
 
-        <div className="relative group">
-          {/* Horizontal Scroll Container */}
-          <div
-            ref={scrollRef}
-            className="overflow-x-auto pb-[50px] pt-[50px] px-4 no-scrollbar"
-          >
-            <div className="relative flex gap-12 w-fit min-w-full items-center">
-              {/* Central Horizontal Line - Spans full scroll width */}
-              <div className="absolute top-1/2 left-0 right-0 h-[2px] bg-indigo-500/40 hidden md:block -translate-y-1/2" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+          {/* Work Experience */}
+          <div className="lg:col-span-6 space-y-6">
+            <div className="flex items-center gap-2.5 text-[#10263A] mb-2">
+              <Briefcase size={18} className="text-[#C9752B]" aria-hidden="true" />
+              <h3 className="font-heading font-normal text-2xl uppercase tracking-[0.03em]">
+                Work Experience
+              </h3>
+            </div>
 
-              {timelineData.map((item, index) => (
-                <motion.div
-                  key={index}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
+            <div className="space-y-6 border-l-2 border-[#D5DEDC] pl-6">
+              {experienceItems.map((item, index) => (
+                <motion.article
+                  key={item.title}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
-                  transition={{ duration: 0.5, delay: index * 0.1 }}
-                  className="relative flex flex-col items-center flex-shrink-0 w-[320px] md:w-[400px]"
+                  transition={{ duration: 0.45, delay: index * 0.06 }}
+                  className="relative bg-white border border-[#D5DEDC] rounded-xl p-6"
                 >
-                  {/* Timeline Dot (Middle) */}
-                  <div className="hidden md:block absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-indigo-500 shadow-[0_0_15px_rgba(99,102,241,0.6)] z-10 border-4 border-background" />
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-[31px] top-7 w-2.5 h-2.5 rounded-full bg-[#C9752B] ring-4 ring-[#F4F6F5]"
+                  />
 
-                  {/* Connector Line (Desktop) */}
-                  <div className={`absolute left-1/2 -translate-x-1/2 w-[2px] bg-indigo-500/20 hidden md:block ${index % 2 === 0 ? 'top-0 bottom-1/2' : 'top-1/2 bottom-0'
-                    }`} />
-
-                  {/* Content Card - Pushed up or down */}
-                  <div className={`w-full ${index % 2 === 0
-                    ? 'md:mb-[400px]' // Pushed UP
-                    : 'md:mt-[400px]' // Pushed DOWN
-                    }`}>
-                    <div className="glass-card p-6 rounded-3xl border border-white/5 hover:border-indigo-500/30 transition-all relative group h-full">
-                      <div className="flex items-center gap-3 mb-4">
-                        <div className="p-2 bg-indigo-500/10 rounded-lg text-indigo-500">
-                          {item.type === 'experience' ? <Briefcase size={18} /> : <GraduationCap size={18} />}
-                        </div>
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-indigo-400">
-                          {item.type}
-                        </span>
-                      </div>
-
-                      <h3 className="text-lg font-bold text-white mb-1 group-hover:text-indigo-400 transition-colors leading-tight">
-                        {item.title}
-                      </h3>
-                      <p className="text-indigo-500/80 text-sm font-semibold mb-3">
-                        {item.organization}
-                      </p>
-
-                      <div className="flex items-center gap-2 text-[12px] text-slate-500 mb-4">
-                        <Calendar size={12} />
-                        {item.date}
-                      </div>
-
-                      <p className="text-slate-400 text-xs leading-relaxed mb-6">
-                        {item.description}
-                      </p>
-
-                      <div className="flex flex-wrap gap-2 mt-auto">
-                        {item.skills.map((skill, sIdx) => (
-                          <span key={sIdx} className="px-2 py-0.5 rounded-full bg-slate-900 text-[9px] font-bold text-slate-300 border border-white/5 uppercase">
-                            {skill}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <h4 className="font-heading font-normal text-xl uppercase tracking-[0.02em] text-[#10263A]">
+                      {item.title}
+                    </h4>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#56697A] bg-[#F4F6F5] px-2.5 py-1 rounded border border-[#D5DEDC]">
+                      <Calendar size={12} aria-hidden="true" />
+                      {item.date}
+                    </span>
                   </div>
 
-                  {/* Mobile Dot */}
-                  <div className="md:hidden absolute -left-2 top-0 bottom-0 w-[2px] bg-indigo-500/10">
-                    <div className="absolute top-8 -left-[5px] w-3 h-3 rounded-full bg-indigo-500" />
+                  <p className="text-sm font-semibold text-[#C9752B] mb-3">
+                    {item.organization}
+                  </p>
+
+                  <p className="text-sm text-[#56697A] leading-relaxed mb-5">
+                    {item.description}
+                  </p>
+
+                  <div className="flex flex-wrap gap-2">
+                    {item.skills.map((skill) => (
+                      <span
+                        key={skill}
+                        className="px-2.5 py-1 rounded bg-[#F4F6F5] text-xs font-medium text-[#10263A] border border-[#D5DEDC]"
+                      >
+                        {skill}
+                      </span>
+                    ))}
                   </div>
-                </motion.div>
+                </motion.article>
+              ))}
+            </div>
+          </div>
+
+          {/* Education */}
+          <div className="lg:col-span-6 space-y-6">
+            <div className="flex items-center gap-2.5 text-[#10263A] mb-2">
+              <GraduationCap size={18} className="text-[#C9752B]" aria-hidden="true" />
+              <h3 className="font-heading font-normal text-2xl uppercase tracking-[0.03em]">
+                Education
+              </h3>
+            </div>
+
+            <div className="space-y-6 border-l-2 border-[#D5DEDC] pl-6">
+              {educationItems.map((item, index) => (
+                <motion.article
+                  key={item.title}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.45, delay: index * 0.06 }}
+                  className="relative bg-white border border-[#D5DEDC] rounded-xl p-6"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-[31px] top-7 w-2.5 h-2.5 rounded-full bg-[#10263A] ring-4 ring-[#F4F6F5]"
+                  />
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <h4 className="font-heading font-normal text-xl uppercase tracking-[0.02em] text-[#10263A]">
+                      {item.title}
+                    </h4>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#56697A] bg-[#F4F6F5] px-2.5 py-1 rounded border border-[#D5DEDC]">
+                      <Calendar size={12} aria-hidden="true" />
+                      {item.date}
+                    </span>
+                  </div>
+
+                  <p className="text-sm font-semibold text-[#C9752B] mb-3">
+                    {item.organization}
+                  </p>
+
+                  <p className="text-sm text-[#56697A] leading-relaxed mb-5">
+                    {item.description}
+                  </p>
+
+                  <div className="flex flex-wrap gap-2">
+                    {item.skills.map((skill) => (
+                      <span
+                        key={skill}
+                        className="px-2.5 py-1 rounded bg-[#F4F6F5] text-xs font-medium text-[#10263A] border border-[#D5DEDC]"
+                      >
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                </motion.article>
               ))}
             </div>
           </div>
         </div>
 
-        {/* Education Highlight Card */}
+        {/* Core Engineering Principles */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          whileInView={{ opacity: 1, scale: 1 }}
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="mt-24 p-8 md:p-12 glass-card rounded-[3rem] border border-white/5 flex flex-col md:flex-row items-center gap-10 overflow-hidden relative"
+          className="mt-14 p-8 bg-white border border-[#D5DEDC] rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-8"
         >
-          <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 blur-[100px] -z-10" />
-          <div className="md:w-1/3 flex justify-center">
-            <div className="w-32 h-32 md:w-48 md:h-48 rounded-full bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center p-8">
-              <BookOpen size={64} className="text-indigo-500" />
-            </div>
-          </div>
-          <div className="md:w-2/3">
-            <h3 className="text-3xl font-bold mb-4">Academic Excellence</h3>
-            <p className="text-slate-400 text-lg mb-6 leading-relaxed">
-              Committed to continuous learning and theoretical mastery. I apply academic principles of software engineering to real-world development challenges.
+          <div className="max-w-xl">
+            <h3 className="font-heading font-normal text-2xl uppercase tracking-[0.02em] text-[#10263A] mb-2">
+              Academic Foundation
+            </h3>
+            <p className="text-sm sm:text-base text-[#56697A] leading-relaxed">
+              Committed to continuous learning and theoretical mastery, applying core
+              software engineering principles to real-world development challenges.
             </p>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex items-center gap-3 text-slate-300">
-                <div className="w-2 h-2 rounded-full bg-emerald-500" /> Software Architecture
+          </div>
+
+          <div className="grid grid-cols-2 gap-x-8 gap-y-3 shrink-0">
+            {academicPrinciples.map((principle) => (
+              <div
+                key={principle}
+                className="flex items-center gap-2.5 text-sm font-medium text-[#10263A]"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-[#C9752B]" aria-hidden="true" />
+                {principle}
               </div>
-              <div className="flex items-center gap-3 text-slate-300">
-                <div className="w-2 h-2 rounded-full bg-emerald-500" /> Database Optimization
-              </div>
-              <div className="flex items-center gap-3 text-slate-300">
-                <div className="w-2 h-2 rounded-full bg-emerald-500" /> Unit Testing
-              </div>
-              <div className="flex items-center gap-3 text-slate-300">
-                <div className="w-2 h-2 rounded-full bg-emerald-500" /> Agile Methodologies
-              </div>
-            </div>
+            ))}
           </div>
         </motion.div>
       </div>

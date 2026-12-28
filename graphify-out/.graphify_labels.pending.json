@@ -1,15 +1,17 @@
 {
   "0": "Frontend/package.json",
-  "1": "react",
+  "1": "framer-motion",
   "2": "LaptopScene.tsx",
   "3": "CinematicIntro.tsx",
+  "4": "layout.tsx",
   "5": "vercel.json",
   "6": "dependencies",
   "7": "LabPage.tsx",
   "8": "ScreenContent.tsx",
-  "9": "Navbar.tsx",
+  "9": "PortfolioShell.tsx",
   "10": "compilerOptions",
   "11": "tailwind.config.js",
   "12": "postcss.config.js",
-  "13": "package.json"
+  "13": "package.json",
+  "14": "PhewaReliefScene.tsx"
 }

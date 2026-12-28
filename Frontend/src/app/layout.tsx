@@ -1,32 +1,34 @@
 import type { Metadata } from 'next';
-import { Cinzel, Inter } from 'next/font/google';
+import { Anton, Instrument_Sans } from 'next/font/google';
 import SmoothScroll from '@/components/SmoothScroll';
 import './globals.css';
 
-const inter = Inter({
+const instrumentSans = Instrument_Sans({
   subsets: ['latin'],
-  variable: '--font-inter',
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-instrument-sans',
   display: 'swap',
 });
 
-const cinzel = Cinzel({
+const anton = Anton({
   subsets: ['latin'],
-  weight: ['600', '700'],
-  variable: '--font-cinzel',
+  weight: '400',
+  variable: '--font-anton',
   display: 'swap',
 });
 
 export const metadata: Metadata = {
-  title: 'Aditya Karki | Portfolio',
+  title: 'Aditya Karki | Full-Stack Developer',
   description:
-    'Portfolio of Aditya Karki, a Full Stack Python Django Developer from Pokhara, Nepal.',
+    'Portfolio of Aditya Karki, a full-stack developer in Pokhara, Nepal.',
   keywords: [
     'Aditya Karki',
     'Portfolio',
     'Full Stack Developer',
     'Django',
     'React',
-    'SEO',
+    'Next.js',
+    'Flutter',
     'Pokhara',
     'Nepal',
   ],
@@ -44,7 +46,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${cinzel.variable}`}>
+    <html lang="en" className={`${instrumentSans.variable} ${anton.variable}`}>
       <body>
         <SmoothScroll />
         {children}
